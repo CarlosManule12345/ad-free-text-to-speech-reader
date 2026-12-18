@@ -6,6 +6,12 @@
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
+  /* Consentimiento: sin cookies hasta que la persona acepte (Consent Mode v2) */
+  var __ck; try { __ck = localStorage.getItem('lector-cookies'); } catch (e) {}
+  gtag('consent', 'default', {
+    analytics_storage: __ck === 'granted' ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
   gtag('js', new Date());
 
   gtag('config', 'G-6KNTGDL554');
@@ -379,6 +385,15 @@
   .editor .limit-full { font-size: 12.5px; color: var(--text); font-weight: 400; background: rgba(232,189,104,.18); border-top: 1px solid var(--gold); border-radius: 0 0 var(--radius) var(--radius); padding-top: 14px; }
   .limit-full a { color: var(--accent-text); font-weight: 600; }
   .editor .limit-note[hidden] { display: none; }
+  /* Aviso de cookies: discreto, al fondo, sin bloquear nada */
+  .cookie-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; max-width: 720px; margin: 8px auto 20px; padding: 10px 16px; border-radius: 16px; border: 1px solid var(--border); background: var(--float); color: var(--muted); font: 400 12px/1.5 var(--sans); text-align: center; }
+  .cookie-note[hidden] { display: none; }
+  .cookie-note span { flex: 1 1 280px; }
+  .cookie-note .ck-btns { display: flex; gap: 8px; }
+  .cookie-note button { font: 500 12px var(--sans); padding: 6px 14px; border-radius: 99px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; }
+  .cookie-note button:hover { border-color: var(--gold); color: var(--accent-text); }
+  .cookie-note button.ck-ok { border-color: var(--gold); color: var(--accent-text); background: rgba(232,189,104,.18); }
+  .cookie-note button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -572,6 +587,13 @@
       <span data-i18n="foot.shared">¿Te está sirviendo la demo?</span>
     </button>
   </footer>
+<div class="cookie-note" id="cookieNote" role="region" aria-label="Cookies" hidden>
+  <span id="ckText"></span>
+  <div class="ck-btns">
+    <button type="button" id="ckNo"></button>
+    <button type="button" id="ckYes" class="ck-ok"></button>
+  </div>
+</div>
 </main>
 
 <dialog class="share-modal" id="shareModal" aria-labelledby="shareTitle">
@@ -2812,6 +2834,61 @@
     document.addEventListener('langchange', idle);
     idle();
   })();
+</script>
+<script>
+/* Analítica centrada en la experiencia: solo conteos y tiempos, nunca el contenido del texto. */
+(function () {
+  var KEY = 'lector-cookies';
+  var box = document.getElementById('cookieNote');
+  var TXT = {
+    es: ['Uso Google Analytics para entender cómo se usa la demo y mejorarla. Solo guarda cookies si aceptas, y tu texto nunca se envía.', 'Rechazar', 'Aceptar'],
+    en: ['I use Google Analytics to understand how the demo is used and improve it. It only stores cookies if you accept, and your text is never sent.', 'Decline', 'Accept']
+  };
+  var lang = function () { return (document.documentElement.lang || 'es').slice(0, 2) === 'en' ? 'en' : 'es'; };
+  function paint() {
+    var x = TXT[lang()];
+    document.getElementById('ckText').textContent = x[0];
+    document.getElementById('ckNo').textContent = x[1];
+    document.getElementById('ckYes').textContent = x[2];
+  }
+  function choose(v) {
+    try { localStorage.setItem(KEY, v); } catch (e) {}
+    try { gtag('consent', 'update', { analytics_storage: v }); } catch (e) {}
+    box.hidden = true;
+  }
+  var stored; try { stored = localStorage.getItem(KEY); } catch (e) {}
+  paint();
+  box.hidden = stored === 'granted' || stored === 'denied';
+  document.getElementById('ckYes').addEventListener('click', function () { choose('granted'); });
+  document.getElementById('ckNo').addEventListener('click', function () { choose('denied'); });
+  document.addEventListener('langchange', paint);
+
+  /* Eventos */
+  function ev(name, params) { try { gtag('event', name, params || {}); } catch (e) {} }
+  var t0 = performance.now(), sent = {};
+  var once = function (k, fn) { if (!sent[k]) { sent[k] = 1; fn(); } };
+  var seconds = function () { return Math.round((performance.now() - t0) / 1000); };
+  var txt = document.getElementById('textInput');
+  var bucket = function (n) { return n === 0 ? '0' : n <= 300 ? '1-300' : n <= 1000 ? '301-1000' : n <= 2000 ? '1001-2000' : '2000+'; };
+
+  txt.addEventListener('paste', function () { once('paste', function () { ev('text_pasted', { seconds_since_load: seconds() }); }); });
+  txt.addEventListener('input', function () { if (txt.value.length) once('typed', function () { ev('text_entered', { seconds_since_load: seconds() }); }); });
+  document.getElementById('playBtn').addEventListener('click', function () {
+    once('play', function () { ev('first_play', { seconds_since_load: seconds(), text_length: bucket(txt.value.length) }); });
+  });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href*="ko-fi.com"]');
+    if (!a) return;
+    var d = a.closest('dialog');
+    ev('kofi_click', { place: d ? d.id : 'page' });
+  });
+  var lim = document.getElementById('limitFull');
+  if (lim) new MutationObserver(function () { if (!lim.hidden) once('limit', function () { ev('limit_reached', { seconds_since_load: seconds() }); }); }).observe(lim, { attributes: true, attributeFilter: ['hidden'] });
+  var lock = document.getElementById('lockModal');
+  if (lock) new MutationObserver(function () {
+    if (lock.open) ev('locked_feature_tap', { feature: (document.getElementById('lockFeature').textContent || '').slice(0, 100) });
+  }).observe(lock, { attributes: true, attributeFilter: ['open'] });
+})();
 </script>
 </body>
 </html>
