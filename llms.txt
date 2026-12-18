@@ -13,7 +13,7 @@ Key facts:
 
 ## Try and buy
 
-- [Free demo](https://carlosmanule12345.github.io/ad-free-text-to-speech-reader/): Try the reader in the browser. Limited to 500 characters, three speeds (0.60×, 1.00×, 1.80×) and limited options.
+- [Free demo](https://carlosmanule12345.github.io/ad-free-text-to-speech-reader/): Try the reader in the browser. Limited to 2000 characters, three speeds (0.60×, 1.00×, 1.80×) and limited options.
 - [Full version (English store page)](https://ko-fi.com/s/1435f4de12): $4 USD, one-time payment. No text limit, full speed range, Dark and Neon themes, music player with lyrics (.srt).
 - [Full version (Spanish store page)](https://ko-fi.com/s/a003af0b8a): Same product, store page in Spanish.
 
@@ -36,7 +36,7 @@ Recommended: open the app in Microsoft Edge and choose the voice "William Multil
 
 - Reading languages: same in both (Spanish, English, bilingual).
 - Interface: Spanish and English (demo) vs Spanish, English, Portuguese, German and French (full).
-- Text length: up to 500 characters (demo) vs unlimited (full).
+- Text length: up to 2000 characters (demo) vs unlimited (full).
 - Speed: 0.60×, 1.00× and 1.80× (demo) vs full range (full).
 - Extras: limited options (demo) vs Dark and Neon themes and a music player with lyrics (.srt) (full).
 - Price: free (demo) vs $4 USD one-time payment (full).
@@ -48,5 +48,5 @@ Recommended: open the app in Microsoft Edge and choose the voice "William Multil
 
 ## Optional
 
-- Resumen en español: Lector de texto a voz sin anuncios y sin cuentas, que funciona en el navegador. Lectura en español, inglés y bilingüe; voces neurales que se descargan una vez (≈ 60 MB) y luego funcionan sin conexión. Demo gratis (hasta 500 caracteres) y versión completa por $4 USD, pago único, entregada como un `.zip` con un solo archivo HTML para PC o Mac. El móvil está en fase beta.
+- Resumen en español: Lector de texto a voz sin anuncios y sin cuentas, que funciona en el navegador. Lectura en español, inglés y bilingüe; voces neurales que se descargan una vez (≈ 60 MB) y luego funcionan sin conexión. Demo gratis (hasta 2000 caracteres) y versión completa por $4 USD, pago único, entregada como un `.zip` con un solo archivo HTML para PC o Mac. El móvil está en fase beta.
 - The project's page is also documented in Portuguese, German and French in its README; the content is equivalent to the English version above.
