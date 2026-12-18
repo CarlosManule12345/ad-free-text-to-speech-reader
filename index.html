@@ -34,6 +34,7 @@
 <!-- App instalable ("Agregar a pantalla de inicio") -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#efe8dc">
+<script>(function(){var m=(navigator.userAgentData&&navigator.userAgentData.mobile)||/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);if(m)document.documentElement.classList.add("is-phone");})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lector IA">
@@ -254,6 +255,24 @@
   .can-install .install-help { grid-column: 1 / -1; margin: 0; text-align: right; font-size: 12px; line-height: 1.5; color: var(--muted); }
   .can-install #sharedBtn { grid-column: 1 / -1; justify-self: center; }
 
+
+  /* ===== Celular: sin enlace "Abrir demo", velocidad contraída, segundo plano ===== */
+  .is-phone .share-link { display: none; }
+  @media (max-width: 1079px) { .is-phone body { padding-top: 200px; } }
+  .rate-card .rate-toggle { display: none; }
+  .is-phone .rate-card > label { cursor: pointer; align-items: center; margin-bottom: 0; }
+  .is-phone .rate-card > label::after { content: ""; flex: none; width: 7px; height: 7px; margin-left: 10px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg); transition: transform .2s; }
+  .is-phone .rate-card.open > label { margin-bottom: 12px; }
+  .is-phone .rate-card.open > label::after { transform: rotate(-135deg); }
+  .is-phone .rate-card > label > span { margin-left: auto; }
+  .is-phone .rate-card:not(.open) .rate-body { display: none; }
+  .bg-set { display: none; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); }
+  .is-phone .bg-set { display: block; }
+  .bg-set small { display: block; font-size: 11px; color: var(--muted); margin: -6px 0 10px; font-weight: 300; line-height: 1.5; }
+  .seg.seg-2 { grid-template-columns: repeat(2, 1fr); }
+  .credit-ico { display: inline-flex; flex: none; border-radius: 50%; }
+  .credit-ico:focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; }
+
   /* Pop-up estilo iOS */
   .share-modal { margin: auto; width: min(400px, calc(100vw - 32px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 0; border: 1px solid var(--border); border-radius: 28px; background: var(--solid); color: var(--text); box-shadow: 0 30px 80px -20px rgba(0,0,0,.55), var(--shadow); backdrop-filter: blur(30px) saturate(160%); -webkit-backdrop-filter: blur(30px) saturate(160%); }
   .share-modal::backdrop { background: rgba(0,0,0,.42); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
@@ -434,6 +453,14 @@
         <button type="button" role="radio" aria-checked="false" class="locked" data-lock="lang" aria-haspopup="dialog" lang="fr">Français<svg class="lk" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
       </div>
     </div>
+    <div class="bg-set" id="bgSet">
+      <label data-i18n="bg.title">Seguir leyendo al salir de la app</label>
+      <small data-i18n="bg.hint">La lectura sigue sonando si cambias de app o bloqueas el teléfono.</small>
+      <div class="seg seg-2" id="bgSeg" role="radiogroup" aria-label="Seguir leyendo al salir de la app" data-i18n-attr="aria-label:bg.title">
+        <button type="button" role="radio" aria-checked="false" data-bg="1" data-i18n="bg.yes">Sí</button>
+        <button type="button" role="radio" aria-checked="false" data-bg="0" data-i18n="bg.no">No</button>
+      </div>
+    </div>
     <div class="offline-set" id="offSet">
       <label data-i18n="off.title">Uso sin conexión <span id="offTag"></span></label>
       <small data-i18n="off.hint">Descarga el motor y las voces una vez: se guardan en este navegador y funcionan sin internet.</small>
@@ -528,11 +555,13 @@
       <label data-i18n="voice.label">Voz <span id="engineTag"></span></label>
       <select id="voiceSelect"><option data-i18n="voice.loading">Cargando voces…</option></select>
     </div>
-    <div class="glass ctrl">
-      <label data-i18n="rate.label">Velocidad <span id="rateVal">1.00×</span></label>
+    <div class="glass ctrl rate-card" id="rateCard">
+      <label data-i18n="rate.label" id="rateLabel">Velocidad <span id="rateVal">1.00×</span></label>
+      <div class="rate-body">
       <input type="range" id="rateRange" min="0.6" max="1.8" step="0.05" value="1">
       <div class="rate-ends"><span>0.60×</span><span class="mid">1.00×</span><span>1.80×</span></div>
       <p class="limit-note" data-i18n-html="rate.note">Demo: solo velocidades <strong>0.60×</strong>, <strong>1.00×</strong> y <strong>1.80×</strong>. El rango completo de velocidad está en mi <a href="https://ko-fi.com/charly_designerux/shop#" target="_blank" rel="noopener noreferrer">Ko-fi</a>.</p>
+      </div>
     </div>
   </section>
 
@@ -574,7 +603,7 @@
   </p>
   <footer class="site-foot">
     <div class="credit">
-      <img src="data:image/jpeg;base64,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" alt="Foto de Charly DesignerUx" data-i18n-attr="alt:foot.photo" width="30" height="30">
+      <a class="credit-ico" href="https://ko-fi.com/charly_designerux/shop#" target="_blank" rel="noopener noreferrer" aria-label="Ko-fi · Charly DesignerUx"><img src="data:image/jpeg;base64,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" alt="Foto de Charly DesignerUx" data-i18n-attr="alt:foot.photo" width="30" height="30"></a>
       <span data-i18n-html="foot.by">Desarrollado por <strong>Charly DesignerUx</strong></span>
     </div>
     <button type="button" class="shared-btn install-btn" id="installBtn" hidden>
@@ -653,6 +682,18 @@
   </div>
 </dialog>
 
+
+<dialog class="share-modal" id="bgModal" aria-labelledby="bgTitle">
+  <div class="share-body">
+    <span hidden></span>
+    <div class="lock-big"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></div>
+    <h2 id="bgTitle" data-i18n="bg.q.title">¿Seguir leyendo al salir de la app?</h2>
+    <p data-i18n="bg.q.body">Si cambias de app o bloqueas el teléfono, la lectura puede seguir sonando. Lo puedes cambiar cuando quieras en Ajustes.</p>
+    <button type="button" class="share-cta" id="bgYes"><span data-i18n="bg.yes">Sí</span></button>
+    <button type="button" class="share-dismiss" id="bgNo" data-i18n="bg.no">No</button>
+  </div>
+</dialog>
+
 <script>
 /* ---------- Idioma de la interfaz (demo: es · en) ----------
    Cada clave lleva sus textos en el orden de CODES. Para añadir un idioma: agrega su código
@@ -680,6 +721,12 @@
     'read.label': ["Idioma de lectura", "Reading language"],
     'mode.bi': ["Bilingüe", "Bilingual"],
     'voice.label': ["Voz", "Voice"],
+    'bg.title': ["Seguir leyendo al salir de la app", "Keep reading when I leave the app"],
+    'bg.hint': ["La lectura sigue sonando si cambias de app o bloqueas el teléfono.", "Reading keeps playing if you switch apps or lock your phone."],
+    'bg.yes': ["Sí", "Yes"],
+    'bg.no': ["No", "No"],
+    'bg.q.title': ["¿Seguir leyendo al salir de la app?", "Keep reading when you leave the app?"],
+    'bg.q.body': ["Si cambias de app o bloqueas el teléfono, la lectura puede seguir sonando. Lo puedes cambiar cuando quieras en Ajustes.", "If you switch apps or lock your phone, the reading can keep playing. You can change this any time in Settings."],
     'rate.label': ["Velocidad", "Speed"],
     'scrub': ["Posición de lectura", "Reading position"],
     'btn.play': ["Reproducir", "Play"],
@@ -775,7 +822,7 @@
     'help.demo': ["<strong>Estás viendo una demostración recortada</strong> del software: algunas opciones están bloqueadas (🔒) o limitadas. Puedes comprar la versión completa en mi página de <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-fi</a>.", "<strong>You’re viewing a trimmed-down demo</strong> of the software: some options are locked (🔒) or limited. You can buy the full version on my <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-fi</a> page."],
     'demo.share': ["Compartir <strong>demo gratuita</strong>", "Share <strong>free demo</strong>"],
     'limit.full': ["Llegaste al límite de 2000 caracteres de la versión gratuita. Si estás estudiando textos largos, desbloquea lecturas sin límite, modo oscuro y actualizaciones de por vida por solo $4 USD en <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-Fi</a>.", "You reached the 2000-character limit of the free version. If you’re studying long texts, unlock unlimited reading, dark mode and lifetime updates for just $4 USD on <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-Fi</a>."],
-    'limit.note': ["Demo: límite de <strong>2000 caracteres</strong> (incluye espacios). Este límite se quita en la versión de <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-fi</a>.", "Demo: <strong>500-character</strong> limit (spaces included). This limit is removed in the <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-fi</a> version."],
+    'limit.note': ["Demo: límite de <strong>2000 caracteres</strong> (incluye espacios). Este límite se quita en la versión de <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-fi</a>.", "Demo: <strong>2000-character</strong> limit (spaces included). This limit is removed in the <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-fi</a> version."],
     'rate.note': ["Demo: solo velocidades <strong>0.60×</strong>, <strong>1.00×</strong> y <strong>1.80×</strong>. El rango completo de velocidad está en mi <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-fi</a>.", "Demo: only <strong>0.60×</strong>, <strong>1.00×</strong> and <strong>1.80×</strong> speeds. The full speed range is on my <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-fi</a>."],
     'lock.title': ["Disponible en la versión completa", "Available in the full version"],
     'lock.body': ["Estás usando la <strong>versión de prueba</strong> de Lector IA. La versión completa está en mi Ko-fi.", "You’re using the <strong>trial version</strong> of AI Reader. The full version is on my Ko-fi."],
@@ -2443,6 +2490,7 @@
 
   function ui(on) {
     mainButton();
+    if (bgReady) bgSync(on);
     el.stop.disabled = !on;
     el.back.disabled = el.fwd.disabled = !on;
     el.now.classList.toggle('seekable', on);
@@ -2589,7 +2637,77 @@
   el.back.addEventListener('click', e => { stepSeconds(-5); e.currentTarget.blur(); });
   el.fwd.addEventListener('click', e => { stepSeconds(5); e.currentTarget.blur(); });
 
-  el.play.addEventListener('click', () => playing ? togglePause() : run());
+  el.play.addEventListener('click', () => {
+    if (playing) return togglePause();
+    if (isPhone && bgPref === null) return askBg(run);
+    run();
+  });
+
+
+  // Celular: la velocidad empieza contraída para que no se mueva al deslizar la pantalla
+  (() => {
+    const card = $('rateCard'), lab = $('rateLabel');
+    if (!isPhone) return;
+    lab.setAttribute('role', 'button'); lab.tabIndex = 0; lab.setAttribute('aria-expanded', 'false');
+    const flip = () => { const o = card.classList.toggle('open'); lab.setAttribute('aria-expanded', String(o)); };
+    lab.addEventListener('click', flip);
+    lab.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+  })();
+
+  /* ---------- Seguir leyendo en segundo plano (celular) ---------- */
+  var bgReady = false;
+  const BG_KEY = 'lector-segundo-plano';
+  let bgPref = null; try { bgPref = localStorage.getItem(BG_KEY); } catch (e) {}   // '1' sí · '0' no · null sin responder
+  const bgOn = () => bgPref !== '0';
+  const bgSeg = $('bgSeg'), bgModal = $('bgModal');
+  const paintBg = () => bgSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.bg === bgPref)));
+  const setBg = v => { bgPref = v; try { localStorage.setItem(BG_KEY, v); } catch (e) {} paintBg(); bgSync(playing); };
+  paintBg();
+  bgSeg.addEventListener('click', e => { const b = e.target.closest('button[data-bg]'); if (b) setBg(b.dataset.bg); });
+  function askBg(then) {
+    const done = v => { bgModal.close(); if (v) setBg(v); then(); };
+    $('bgYes').onclick = () => done('1');
+    $('bgNo').onclick = () => done('0');
+    bgModal.oncancel = e => { e.preventDefault(); done(null); };
+    bgModal.showModal();
+  }
+  // Silencio en bucle: mantiene viva la sesión de audio cuando la voz es del sistema (las voces neurales ya usan <audio>)
+  let keep = null;
+  function silentWav() {
+    const n = 8000, b = new DataView(new ArrayBuffer(44 + n));
+    const w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); b.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+    b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) b.setUint8(44 + i, 128);
+    return URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' }));
+  }
+  const ms = 'mediaSession' in navigator ? navigator.mediaSession : null;
+  if (ms) {
+    const act = (n, f) => { try { ms.setActionHandler(n, f); } catch (e) {} };
+    act('play', () => { if (playing && paused) togglePause(); });
+    act('pause', () => { if (playing && !paused) togglePause(); });
+    act('stop', () => stop());
+    act('seekbackward', () => stepSeconds(-5));
+    act('seekforward', () => stepSeconds(5));
+  }
+  function bgSync(on) {
+    if (!isPhone) return;
+    const active = on && bgOn();
+    if (ms) {
+      if (active && window.MediaMetadata) ms.metadata = new MediaMetadata({ title: t('title'), artist: 'Charly DesignerUx' });
+      ms.playbackState = on ? (paused ? 'paused' : 'playing') : 'none';
+    }
+    if (active && engine !== 'neural') {
+      if (!keep) { keep = new Audio(silentWav()); keep.loop = true; }
+      keep.play().catch(() => {});
+    } else if (keep) keep.pause();
+  }
+  bgReady = true;
+  document.addEventListener('visibilitychange', () => {
+    if (!isPhone || !playing) return;
+    if (document.hidden) { if (!bgOn() && !paused) togglePause(); }
+    else if (bgOn() && engine !== 'neural' && synth && synth.paused) synth.resume();
+  });
   el.stop.addEventListener('click', stop);
   el.clear.addEventListener('click', () => { if (playing) stop(); el.text.value = ''; el.text.dispatchEvent(new Event('input')); el.text.focus(); });
   // Velocidad en tiempo real. El audio Piper la cambia al instante. Las voces del navegador la fijan
@@ -2791,14 +2909,21 @@
     beta.addEventListener('pointerup', () => { if (x0 === null) return; const gone = Math.abs(dx) > 70; settle(); if (gone) closeBeta(); });
     beta.addEventListener('pointercancel', settle);
 
-    // Botón «Descargar» (solo Android): crea el acceso directo en el teléfono
+    // Botón «Descargar» (solo Android): crea el acceso directo en el teléfono.
+    // Si la app ya está instalada, el botón no aparece.
     const installBtn = $('installBtn'), installHelp = $('installHelp');
+    const FLAG = 'lector-instalada';
+    const flagged = () => { try { return localStorage.getItem(FLAG) === '1'; } catch (e) { return false; } };
+    const setFlag = v => { try { v ? localStorage.setItem(FLAG, '1') : localStorage.removeItem(FLAG); } catch (e) {} };
     const installed = matchMedia('(display-mode: standalone)').matches;
+    if (installed) setFlag(true);
     const showInstall = on => { installBtn.hidden = !on; installBtn.closest('.site-foot').classList.toggle('can-install', on); if (!on) installHelp.hidden = true; };
-    showInstall(/Android/i.test(navigator.userAgent) && /^https?:$/.test(location.protocol) && !installed);
+    showInstall(/Android/i.test(navigator.userAgent) && /^https?:$/.test(location.protocol) && !installed && !flagged());
+    if (navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then(a => { if (a && a.length) { setFlag(true); showInstall(false); } }).catch(() => {});
     let installEvent = null;
-    addEventListener('beforeinstallprompt', e => { if (installBtn.hidden) return; e.preventDefault(); installEvent = e; installHelp.hidden = true; });
-    addEventListener('appinstalled', () => showInstall(false));
+    // Chrome solo lanza este aviso si la app NO está instalada: confirma que el botón debe verse
+    addEventListener('beforeinstallprompt', e => { if (installed) return; e.preventDefault(); installEvent = e; setFlag(false); showInstall(true); installHelp.hidden = true; });
+    addEventListener('appinstalled', () => { setFlag(true); showInstall(false); });
     installBtn.addEventListener('click', async () => {
       if (!installEvent) { installHelp.hidden = false; return; }   // el navegador no ofrece el diálogo: se explica cómo
       const ev = installEvent; installEvent = null;                // cada aviso del navegador sirve una sola vez
