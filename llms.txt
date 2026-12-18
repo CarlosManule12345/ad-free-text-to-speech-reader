@@ -1,0 +1,52 @@
+# Lector IA · Ad-Free Text-to-Speech Reader
+
+> Ad-free, account-free text-to-speech (TTS) reader that runs in the browser. Paste any text and listen to it in Spanish, English or both. Made by Charly DesignerUx, a Psychology student, to listen to study notes, academic articles and text copied from PDFs. A free demo is available; the full version is a one-time $4 USD purchase. Works offline once the neural voices are downloaded.
+
+Key facts:
+
+- Reading languages: Spanish, English and bilingual (also offline with downloaded neural voices). Portuguese and French are only guaranteed with the voice "William Multilingual (Australia)" in Microsoft Edge (requires internet). German reading is not guaranteed.
+- Interface languages: the free demo offers Spanish and English; the full version adds Portuguese, German and French (it starts in English; change it in Settings → Language).
+- Neural voices are downloaded once (about 60 MB) and then work offline.
+- Some system voices marked "Online" are processed in the cloud by the user's browser.
+- No ads and no accounts. There is no server of its own: settings, glossary and downloaded voices are stored in the user's browser.
+- Delivery of the full version: a `.zip` containing the app as a single HTML file. Unzip it and open it in the browser on PC or Mac; no installation, account or subscription. The mobile version is in beta.
+
+## Try and buy
+
+- [Free demo](https://carlosmanule12345.github.io/ad-free-text-to-speech-reader/): Try the reader in the browser. Limited to 500 characters, three speeds (0.60×, 1.00×, 1.80×) and limited options.
+- [Full version (English store page)](https://ko-fi.com/s/1435f4de12): $4 USD, one-time payment. No text limit, full speed range, Dark and Neon themes, music player with lyrics (.srt).
+- [Full version (Spanish store page)](https://ko-fi.com/s/a003af0b8a): Same product, store page in Spanish.
+
+## Features
+
+- Cleans up symbols, Markdown and links, and reads tables naturally.
+- Custom glossary for acronyms, technical terms and names.
+- Words are highlighted as they are read.
+- Play, pause, stop and skip 5 seconds.
+
+## How to use
+
+1. Paste or type your text.
+2. Choose the reading language, voice and speed.
+3. Press Play.
+
+Recommended: open the app in Microsoft Edge and choose the voice "William Multilingual (Australia)" (internet required). It reads Spanish and English with a single voice.
+
+## Demo vs full version
+
+- Reading languages: same in both (Spanish, English, bilingual).
+- Interface: Spanish and English (demo) vs Spanish, English, Portuguese, German and French (full).
+- Text length: up to 500 characters (demo) vs unlimited (full).
+- Speed: 0.60×, 1.00× and 1.80× (demo) vs full range (full).
+- Extras: limited options (demo) vs Dark and Neon themes and a music player with lyrics (.srt) (full).
+- Price: free (demo) vs $4 USD one-time payment (full).
+
+## Author and support
+
+- [Charly DesignerUx on GitHub](https://github.com/CarlosManule12345): Author's GitHub profile.
+- [Tip on Ko-fi](https://ko-fi.com/charly_designerux): Optional tip. It is separate from the product price and does not include the full version.
+
+## Optional
+
+- Resumen en español: Lector de texto a voz sin anuncios y sin cuentas, que funciona en el navegador. Lectura en español, inglés y bilingüe; voces neurales que se descargan una vez (≈ 60 MB) y luego funcionan sin conexión. Demo gratis (hasta 500 caracteres) y versión completa por $4 USD, pago único, entregada como un `.zip` con un solo archivo HTML para PC o Mac. El móvil está en fase beta.
+- The project's page is also documented in Portuguese, German and French in its README; the content is equivalent to the English version above.
