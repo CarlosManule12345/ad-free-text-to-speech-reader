@@ -16,6 +16,16 @@
 
   gtag('config', 'G-6KNTGDL554');
 </script>
+<!-- Clarity tracking code for https://carlosmanule12345.github.io/ad-free-text-to-speech-reader/ -->
+<script>
+    (function(c,l,a,r,i,t,y){
+        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i+"?ref=bwt";
+        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "zvo1575gm7");
+    /* Consentimiento para Clarity: sin cookies hasta que la persona acepte */
+    try { clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: __ck === 'granted' ? 'granted' : 'denied' }); } catch (e) {}
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lector IA · Texto a voz en español e inglés (Free Text to Speech)</title>
@@ -541,7 +551,7 @@
 
   <section class="glass editor">
     <div class="editor-head"><span data-i18n="editor.head">Texto a leer</span><span class="count" id="charCount">0 / 12000</span></div>
-    <textarea id="textInput" placeholder="" spellcheck="false" maxlength="12000"></textarea>
+    <textarea id="textInput" data-clarity-mask="True" placeholder="" spellcheck="false" maxlength="12000"></textarea>
     <p class="limit-note" id="limitNote" data-i18n-html="limit.note">Demo: límite de <strong>2000 caracteres</strong> (incluye espacios). Este límite se quita en la versión de <a href="https://ko-fi.com/charly_designerux/shop#" target="_blank" rel="noopener noreferrer">Ko-fi</a>.</p>
     <p class="limit-note limit-full" id="limitFull" role="status" data-i18n-html="limit.full" hidden>Llegaste al límite de 2000 caracteres de la versión gratuita. Si estás estudiando textos largos, desbloquea lecturas sin límite, modo oscuro y actualizaciones de por vida por solo $4 USD en <a href="https://ko-fi.com/charly_designerux/shop#" target="_blank" rel="noopener noreferrer">Ko-Fi</a>.</p>
   </section>
@@ -571,7 +581,7 @@
   </section>
 
   <section class="glass stage" id="stage">
-    <div class="now" id="now">Tu texto aparecerá aquí mientras se lee.</div>
+    <div class="now" id="now" data-clarity-mask="True">Tu texto aparecerá aquí mientras se lee.</div>
     <div class="scrub" id="scrub" role="slider" aria-label="Posición de lectura" data-i18n-attr="aria-label:scrub" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <div class="progress"><i id="bar"></i></div>
       <b class="thumb"></b>
@@ -2984,6 +2994,7 @@
   function choose(v) {
     try { localStorage.setItem(KEY, v); } catch (e) {}
     try { gtag('consent', 'update', { analytics_storage: v }); } catch (e) {}
+    try { clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: v }); } catch (e) {}
     box.hidden = true;
   }
   var stored; try { stored = localStorage.getItem(KEY); } catch (e) {}
