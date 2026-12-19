@@ -2364,6 +2364,19 @@
     });
   }
 
+  // Velocidad real de cada voz del sistema (segundos por unidad de peso a velocidad 1x).
+  // Las voces que no avisan en qué palabra van se estiman con este dato, que se mide al escucharlas.
+  const SPW_KEY = 'lector-vel-voces', SPW_DEF = 1 / 14;
+  let spwMap = {}; try { spwMap = JSON.parse(localStorage.getItem(SPW_KEY) || '{}') || {}; } catch (e) { spwMap = {}; }
+  const voiceKey = ref => (ref && ref.voice && (ref.voice.voiceURI || ref.voice.name)) || 'default';
+  const spwOf = k => (spwMap[k] > 0 ? spwMap[k] : SPW_DEF);
+  function spwLearn(k, secs, rate, weight) {
+    if (!(weight >= 6) || !(secs >= 1.2)) return;                       // muestras muy cortas no son fiables
+    const m = Math.min(1 / 4, Math.max(1 / 40, secs * rate / weight));
+    spwMap[k] = spwMap[k] > 0 ? spwMap[k] * .5 + m * .5 : m;
+    try { localStorage.setItem(SPW_KEY, JSON.stringify(spwMap)); } catch (e) {}
+  }
+
   // Lee `text` desde la posición `offset`. Resuelve 'ended', 'paused' o 'stopped'.
   function speakSystem(text, ref, my, offset = 0) {
     return new Promise(resolve => {
@@ -2372,6 +2385,8 @@
       const rate = parseFloat(el.rate.value);
       u.rate = rate;
       let gotBoundary = false, id = 0, timer = 0, failed = false, watchdog = 0;
+      const vkey = voiceKey(ref);
+      let t0 = 0, natural = false, w0 = 0, wTot = 0;
       const done = () => {
         clearTimeout(timer); clearTimeout(watchdog); cancelAnimationFrame(id);
         if (my !== token) return resolve('stopped');
@@ -2385,23 +2400,32 @@
       u.onstart = () => {
         clearTimeout(watchdog);
         focusChar(offset);
-        // Si la voz no emite eventos de palabra, se estima el avance por tiempo
+        t0 = performance.now();
+        // Peso (lo que tarda en decirse) de lo que falta por leer de esta frase
+        let k0 = 0; while (k0 < words.length && words[k0].start < offset) k0++;
+        const full = cum[cum.length - 1] || 0;
+        w0 = k0 > 0 ? cum[k0 - 1] : 0; wTot = Math.max(0, full - w0);
+        // Si la voz no emite eventos de palabra, se estima el avance con la velocidad medida de esa voz
         timer = setTimeout(() => {
-          if (gotBoundary) return;
-          const rest = Math.max(1, text.length - offset);
-          const dur = Math.max(1, rest / (14 * rate));
+          if (gotBoundary || !full || !wTot) return;
+          const secPerW = spwOf(vkey) / rate;
           let elapsed = 0, last = performance.now();
           const tick = now => {
             if (my !== token) return;
             if (!paused) elapsed += (now - last) / 1000;
             last = now;
-            if (!gotBoundary) focusChar(offset + Math.floor(Math.min(elapsed / dur, .999) * rest));
+            if (!gotBoundary) focusFrac((w0 + Math.min(elapsed / secPerW, wTot * .999)) / full);
             id = requestAnimationFrame(tick);
           };
           id = requestAnimationFrame(tick);
         }, 700);
       };
-      u.onend = done;
+      u.onend = () => {
+        // Solo se aprende de una lectura completa, sin pausas ni saltos, de una voz que no avisa por palabra
+        natural = my === token && !seekReq && !pausing && !failed;
+        if (natural && !gotBoundary && t0) spwLearn(vkey, (performance.now() - t0) / 1000, rate, wTot);
+        done();
+      };
       u.onerror = e => { if (/network|synthesis|unavailable/.test(e?.error)) failed = true; done(); };
       // Una voz en línea sin conexión a veces no avisa: si no arranca, se da por caída
       if (ref && !ref.voice.localService) watchdog = setTimeout(() => { failed = true; done(); synth.cancel(); }, 6000);
