@@ -2364,15 +2364,49 @@
     });
   }
 
+  // Peso de cada palabra para estimar cuándo se dice: dos sistemas activos a la vez, uno por idioma.
+  // Pesa por SÍLABAS (no por letras) porque el inglés se escribe muy distinto a como suena.
+  const VOW_ES = 'aeiouáéíóúüAEIOUÁÉÍÓÚÜ', STRONG_ES = 'aeoáéóAEOÁÉÓ', WEAK_ES = 'iuüIUÜ';
+  function sylEs(w) {
+    let n = 0, prev = '';
+    for (const c of w) {
+      if (!VOW_ES.includes(c)) { prev = ''; continue; }
+      // diptongo/triptongo: una vocal débil sin tilde junto a otra vocal comparte sílaba; fuerte+fuerte o í/ú son hiato
+      const joins = prev && ((WEAK_ES.includes(c) && VOW_ES.includes(prev)) || (WEAK_ES.includes(prev) && STRONG_ES.includes(c)) || (WEAK_ES.includes(prev) && WEAK_ES.includes(c)));
+      if (!joins) n++;
+      prev = c;
+    }
+    return n;
+  }
+  function sylEn(w) {
+    let x = w.toLowerCase().replace(/[^a-z]/g, '');
+    if (!x) return 0;
+    if (x.length <= 3) return 1;
+    x = x.replace(/(?:[^laeiouy]es|[^td]ed|[^laeiouy]e)$/, m => m.replace(/e[sd]?$/, '')).replace(/^y/, '');   // e/es/ed finales mudas
+    const g = x.match(/[aeiouy]+/g);
+    return Math.max(1, g ? g.length : 1);
+  }
+  const SYL = { en: sylEn, es: sylEs };
+  // Peso en "sílabas equivalentes": sílabas + pequeño hueco entre palabras + pausas de la puntuación
+  function wordWeight(tx, lang) {
+    const core = tx.replace(/[^\p{L}\p{N}]/gu, '');
+    let n;
+    if (/^\p{N}+$/u.test(core)) n = core.length * 1.6;                       // cifras: se dicen una a una o por grupos
+    else if (!/[aeiouyáéíóúü]/i.test(core)) n = Math.max(1, core.length);   // siglas sin vocales: letra por letra
+    else n = Math.max(1, SYL[lang](core));
+    return n + .35 + (/[.!?…]\W*$/.test(tx) ? 2 : /[,:;]\W*$/.test(tx) ? 1 : 0);
+  }
+  const langOfRef = ref => (((ref && ((ref.voice && ref.voice.lang) || ref.lang)) || '') + '').toLowerCase().startsWith('en') ? 'en' : 'es';
+
   // Velocidad real de cada voz del sistema (segundos por unidad de peso a velocidad 1x).
   // Las voces que no avisan en qué palabra van se estiman con este dato, que se mide al escucharlas.
-  const SPW_KEY = 'lector-vel-voces', SPW_DEF = 1 / 14;
+  const SPW_KEY = 'lector-vel-voces2', SPW_DEF = { en: 1 / 4.6, es: 1 / 5.2 };
   let spwMap = {}; try { spwMap = JSON.parse(localStorage.getItem(SPW_KEY) || '{}') || {}; } catch (e) { spwMap = {}; }
   const voiceKey = ref => (ref && ref.voice && (ref.voice.voiceURI || ref.voice.name)) || 'default';
-  const spwOf = k => (spwMap[k] > 0 ? spwMap[k] : SPW_DEF);
+  const spwOf = (k, lang) => (spwMap[k] > 0 ? spwMap[k] : SPW_DEF[lang]);
   function spwLearn(k, secs, rate, weight) {
     if (!(weight >= 6) || !(secs >= 1.2)) return;                       // muestras muy cortas no son fiables
-    const m = Math.min(1 / 4, Math.max(1 / 40, secs * rate / weight));
+    const m = Math.min(1, Math.max(1 / 14, secs * rate / weight));
     spwMap[k] = spwMap[k] > 0 ? spwMap[k] * .5 + m * .5 : m;
     try { localStorage.setItem(SPW_KEY, JSON.stringify(spwMap)); } catch (e) {}
   }
@@ -2386,7 +2420,7 @@
       u.rate = rate;
       let gotBoundary = false, id = 0, timer = 0, failed = false, watchdog = 0;
       const vkey = voiceKey(ref);
-      let t0 = 0, natural = false, w0 = 0, wTot = 0;
+      let t0 = 0, natural = false, w0 = 0, wTot = 0, ecum = [];
       const done = () => {
         clearTimeout(timer); clearTimeout(watchdog); cancelAnimationFrame(id);
         if (my !== token) return resolve('stopped');
@@ -2401,20 +2435,23 @@
         clearTimeout(watchdog);
         focusChar(offset);
         t0 = performance.now();
-        // Peso (lo que tarda en decirse) de lo que falta por leer de esta frase
+        // Peso (lo que tarda en decirse) de cada palabra, con el sistema del idioma de esta voz
+        const lang = langOfRef(ref);
+        let acc = 0; ecum = words.map(w => (acc += wordWeight(w.el.textContent, lang)));
         let k0 = 0; while (k0 < words.length && words[k0].start < offset) k0++;
-        const full = cum[cum.length - 1] || 0;
-        w0 = k0 > 0 ? cum[k0 - 1] : 0; wTot = Math.max(0, full - w0);
-        // Si la voz no emite eventos de palabra, se estima el avance con la velocidad medida de esa voz
-        // Arranca de inmediato (antes esperaba 0,7 s y iba atrasada); en cuanto llega un evento real de palabra, manda ese
-        if (!full || !wTot) return;
-        const secPerW = spwOf(vkey) / rate;
-        let elapsed = 0, last = performance.now();
+        w0 = k0 > 0 ? ecum[k0 - 1] : 0; wTot = Math.max(0, acc - w0);
+        // Si la voz no emite eventos de palabra, se estima el avance desde el primer instante (antes esperaba 0,7 s y iba atrasada)
+        // con la velocidad medida de esa voz; en cuanto llega un evento real de palabra, manda ese
+        if (!acc || !wTot) return;
+        const secPerW = spwOf(vkey, lang) / rate;
+        let elapsed = 0, last = performance.now(), k = k0;
         const tick = now => {
           if (my !== token || gotBoundary) return;
           if (!paused) elapsed += (now - last) / 1000;
           last = now;
-          focusFrac((w0 + Math.min(elapsed / secPerW, wTot * .999)) / full);
+          const target = w0 + Math.min(elapsed / secPerW, wTot * .999);
+          while (k < ecum.length - 1 && ecum[k] < target) k++;
+          focusWord(k);
           id = requestAnimationFrame(tick);
         };
         id = requestAnimationFrame(tick);
