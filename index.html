@@ -2406,19 +2406,18 @@
         const full = cum[cum.length - 1] || 0;
         w0 = k0 > 0 ? cum[k0 - 1] : 0; wTot = Math.max(0, full - w0);
         // Si la voz no emite eventos de palabra, se estima el avance con la velocidad medida de esa voz
-        timer = setTimeout(() => {
-          if (gotBoundary || !full || !wTot) return;
-          const secPerW = spwOf(vkey) / rate;
-          let elapsed = 0, last = performance.now();
-          const tick = now => {
-            if (my !== token) return;
-            if (!paused) elapsed += (now - last) / 1000;
-            last = now;
-            if (!gotBoundary) focusFrac((w0 + Math.min(elapsed / secPerW, wTot * .999)) / full);
-            id = requestAnimationFrame(tick);
-          };
+        // Arranca de inmediato (antes esperaba 0,7 s y iba atrasada); en cuanto llega un evento real de palabra, manda ese
+        if (!full || !wTot) return;
+        const secPerW = spwOf(vkey) / rate;
+        let elapsed = 0, last = performance.now();
+        const tick = now => {
+          if (my !== token || gotBoundary) return;
+          if (!paused) elapsed += (now - last) / 1000;
+          last = now;
+          focusFrac((w0 + Math.min(elapsed / secPerW, wTot * .999)) / full);
           id = requestAnimationFrame(tick);
-        }, 700);
+        };
+        id = requestAnimationFrame(tick);
       };
       u.onend = () => {
         // Solo se aprende de una lectura completa, sin pausas ni saltos, de una voz que no avisa por palabra
