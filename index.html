@@ -945,8 +945,11 @@
   const HF_BASE = 'https://huggingface.co/diffusionstudio/piper-voices/resolve/main';
   const ORT_WASM_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/';
   const PHON_BASE = CDN + '@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize';
-  const ORT_THREADS = (navigator.hardwareConcurrency || 1) > 1 && self.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined';
-  const ORT_WASM = ORT_THREADS ? 'ort-wasm-simd-threaded.wasm' : 'ort-wasm-simd.wasm';
+  // Varios núcleos: solo si el navegador aisló la página (lo hace sw.js) y el teléfono tiene más de un núcleo
+  const CAN_THREADS = (navigator.hardwareConcurrency || 1) > 1 && self.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined';
+  const WASM_SINGLE = 'ort-wasm-simd.wasm', WASM_MULTI = 'ort-wasm-simd-threaded.wasm';
+  let ORT_THREADS = CAN_THREADS;                         // se ajusta en pickVariant según lo que ya esté guardado
+  let ORT_WASM = ORT_THREADS ? WASM_MULTI : WASM_SINGLE;
   const ORT_WASM_NAMES = ['ort-wasm-simd.wasm', 'ort-wasm-simd-threaded.wasm', 'ort-wasm.wasm', 'ort-wasm-threaded.wasm'];
   // Piezas del motor: [clave de almacenamiento, URL, tipo, tamaño aproximado en bytes]
   const ENGINE = [
@@ -957,6 +960,10 @@
     ['lib:phonemize.data', PHON_BASE + '.data', 'buf', 18.1e6]
   ];
   const ENGINE_BYTES = ENGINE.reduce((s, a) => s + a[3], 0);
+  const setVariant = threads => {
+    ORT_THREADS = threads; ORT_WASM = threads ? WASM_MULTI : WASM_SINGLE;
+    ENGINE[2] = ['lib:' + ORT_WASM, ORT_WASM_BASE + ORT_WASM, 'buf', threads ? 10.7e6 : 10.6e6];
+  };
 
   // IndexedDB: funciona también al abrir el archivo desde el disco (file://), a diferencia de Cache API
   const idb = (() => {
@@ -1036,10 +1043,26 @@
     return val;
   }
 
+  // Elige la versión del motor (un hilo o varios) sin dejar a nadie sin voz:
+  // - sin internet o con internet lento, se usa la que ya esté guardada en el teléfono;
+  // - si solo hay la de un hilo, se usa y la de varios núcleos se baja sola en segundo plano para la próxima vez.
+  const slowNet = () => { const c = navigator.connection; return !!c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || '')); };
+  const variantReady = (async () => {
+    if (!CAN_THREADS) return;
+    let multi = false, single = false;
+    try { multi = await idb.has('lib:' + WASM_MULTI); single = await idb.has('lib:' + WASM_SINGLE); } catch {}
+    if (multi || !single) return;                         // varios núcleos ya guardado, o motor aún sin descargar (se baja el de varios)
+    setVariant(false);                                    // esta sesión: la versión guardada
+    if (!navigator.onLine || slowNet()) return;
+    const bgDownload = () => getAsset('lib:' + WASM_MULTI, ORT_WASM_BASE + WASM_MULTI, 'buf').catch(() => {});
+    ('requestIdleCallback' in window ? requestIdleCallback : setTimeout)(bgDownload, 4000);
+  })();
+
   // Qué hay ya guardado
   const have = new Set();          // voces completas (modelo + configuración)
   let engineReady = false, online = navigator.onLine;
   async function refreshHave() {
+    await variantReady;
     const onnx = new Set(), json = new Set(), add = n => { let m; if ((m = /^(.+)\.onnx$/.exec(n))) onnx.add(m[1]); else if ((m = /^(.+)\.onnx\.json$/.exec(n))) json.add(m[1]); };
     try { for (const k of await idb.keys()) if (typeof k === 'string' && k.startsWith('voice:')) add(k.slice(6)); } catch {}
     (await opfsNames()).forEach(add);
@@ -1995,6 +2018,7 @@
   function loadLibs() {
     if (!libs) {
       libs = (async () => {
+        await variantReady;
         const [pSrc, oSrc, oWasm, pWasm, pData] = await Promise.all(ENGINE.map(([k, u, kind]) => getAsset(k, u, kind)));
         const [piper, mod] = await Promise.all([importSource(pSrc, ENGINE[0][1]), importSource(oSrc, ENGINE[1][1])]);
         const ort = mod.env ? mod : mod.default;
@@ -2164,6 +2188,7 @@
   const voiceLabel = v => [v.name ? v.name.charAt(0).toUpperCase() + v.name.slice(1) : nice(v.key), v.language?.country_english, v.quality].filter(Boolean).join(' · ');
 
   async function dlEngine(onFrac) {
+    await variantReady;
     let done = 0;
     for (const [key, url, kind, size] of ENGINE) {
       let cached = false; try { cached = await idb.has(key); } catch {}
@@ -3026,7 +3051,24 @@
 
     // App instalable: el service worker solo funciona cuando la página está en un hosting (https)
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-      addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+      addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+        // Para usar varios núcleos la página debe cargarse ya con el aislamiento de sw.js: la primera vez
+        // (o tras una actualización) se recarga una sola vez, y solo si no hay nada escrito ni sonando.
+        // Si el navegador no lo soporta (Safari), se intenta una vez y no se vuelve a insistir.
+        const KEY = 'lector-coi';
+        let tried = null; try { tried = localStorage.getItem(KEY); } catch (e) {}
+        if (self.crossOriginIsolated) { try { localStorage.removeItem(KEY); } catch (e) {} return; }
+        if (tried === 'no' || !('credentialless' in window)) return;
+        const idle = () => { const t = $('textInput'), st = $('stopBtn'); return !(st && !st.disabled) && !(t && t.value.trim()); };
+        const reload = () => {
+          if (self.crossOriginIsolated || !idle()) return;
+          let n = 0; try { n = +sessionStorage.getItem(KEY) || 0; sessionStorage.setItem(KEY, String(n + 1)); } catch (e) {}
+          if (n >= 1) { try { localStorage.setItem(KEY, 'no'); } catch (e) {} return; }   // ya se recargó y sigue sin aislarse
+          location.reload();
+        };
+        navigator.serviceWorker.ready.then(() => { if (navigator.serviceWorker.controller) setTimeout(reload, 600); else navigator.serviceWorker.addEventListener('controllerchange', () => setTimeout(reload, 600), { once: true }); }).catch(() => {});
+      });
     }
   })();
 </script>
