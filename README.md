@@ -1,5 +1,15 @@
 # 🔊 Lector IA · Ad-Free Text-to-Speech Reader
 
+<p align="center">
+  <a href="https://carlosmanule12345.github.io/ad-free-text-to-speech-reader/"><img src="screenshot.png" alt="Lector IA: pega un texto, elige idioma y voz, y escúchalo sin anuncios ni cuentas · Paste a text and listen, no ads, no sign-up" width="760"></a>
+</p>
+
+<p align="center">
+  <a href="https://carlosmanule12345.github.io/ad-free-text-to-speech-reader/"><b>▶️ Probar la demo gratis · Try the free demo</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://ko-fi.com/charly_designerux/shop"><b>🛒 Versión completa en Ko-fi · Full version on Ko-fi</b></a>
+</p>
+
 [🇲🇽 Español](#es) · [🇺🇸 English](#en) · [🇧🇷 Português](#pt) · [🇩🇪 Deutsch](#de) · [🇫🇷 Français](#fr)
 
 **[▶️ Demo](https://carlosmanule12345.github.io/ad-free-text-to-speech-reader/)** · **[🛒 Comprar (ES)](https://ko-fi.com/s/a003af0b8a)** · **[🛒 Buy (EN)](https://ko-fi.com/s/1435f4de12)** · **[☕ Propina · Tip](https://ko-fi.com/charly_designerux)** · **[💻 GitHub](https://github.com/CarlosManule12345)**
