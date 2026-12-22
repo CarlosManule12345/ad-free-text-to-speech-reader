@@ -37,6 +37,7 @@ Recommended: open the app in Microsoft Edge and choose the voice "William Multil
 - Reading languages: same in both (Spanish, English, bilingual).
 - Interface: Spanish and English (demo) vs Spanish, English, Portuguese, German and French (full).
 - Text length: up to 2000 characters (demo) vs unlimited (full).
+- New Year offer: the free demo allows double, 4000 characters, until April 1, 2027, with unlimited tries.
 - Speed: 0.60×, 1.00× and 1.80× (demo) vs full range (full).
 - Extras: limited options (demo) vs Dark and Neon themes and a music player with lyrics (.srt) (full).
 - Price: free (demo) vs $4 USD one-time payment (full).

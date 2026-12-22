@@ -54,7 +54,7 @@ Convierte texto a voz en línea: escucha apuntes, artículos académicos y texto
 |---|---|---|
 | Idiomas de lectura | Español, inglés y bilingüe | Español, inglés y bilingüe |
 | Interfaz | Español e inglés | Español, inglés, portugués, alemán y francés |
-| Texto | Hasta 2000 caracteres | Sin límite |
+| Texto | Hasta 2000 caracteres. **Por Año Nuevo, el doble gratis: 4000 caracteres hasta el 1 de abril de 2027, con intentos ilimitados** | Sin límite |
 | Velocidad | 0.60×, 1.00× y 1.80× | Rango completo |
 | Extras | Opciones limitadas | Temas Oscuro y Neón, reproductor de música con letra (.srt) |
 | Precio | Gratis | $4 USD, pago único |
@@ -107,7 +107,7 @@ Online text to speech (TTS): listen to study notes, academic articles and text c
 |---|---|---|
 | Reading languages | Spanish, English and bilingual | Spanish, English and bilingual |
 | Interface | Spanish and English | Spanish, English, Portuguese, German and French |
-| Text | Up to 2000 characters | No limit |
+| Text | Up to 2000 characters. **New Year offer: double for free, 4000 characters until April 1, 2027, with unlimited tries** | No limit |
 | Speed | 0.60×, 1.00× and 1.80× | Full range |
 | Extras | Limited options | Dark and Neon themes, music player with lyrics (.srt) |
 | Price | Free | $4 USD, one-time payment |
@@ -160,7 +160,7 @@ Texto para voz online: ouça anotações de estudo, artigos acadêmicos e textos
 |---|---|---|
 | Idiomas de leitura | Espanhol, inglês e bilíngue (também offline); português e francês só com William no Edge (online) | Espanhol, inglês e bilíngue (também offline); português e francês só com William no Edge (online) |
 | Interface | Espanhol e inglês | Espanhol, inglês, português, alemão e francês (inicia em inglês; altere em ⚙️ Settings → Language) |
-| Texto | Até 2000 caracteres | Sem limite |
+| Texto | Até 2000 caracteres. **Promoção de Ano Novo: o dobro grátis, 4000 caracteres até 1º de abril de 2027, com tentativas ilimitadas** | Sem limite |
 | Velocidade | 0.60×, 1.00× e 1.80× | Faixa completa |
 | Extras | Opções limitadas | Temas Escuro e Neon, player de música com letra (.srt) |
 | Preço | Grátis | US$ 4, pagamento único |
@@ -213,7 +213,7 @@ Online-Text-to-Speech: Lernnotizen, wissenschaftliche Artikel und aus PDFs kopie
 |---|---|---|
 | Lesesprachen | Spanisch, Englisch und zweisprachig (auch offline); Portugiesisch und Französisch nur mit William in Edge (online); Deutsch nicht garantiert | Spanisch, Englisch und zweisprachig (auch offline); Portugiesisch und Französisch nur mit William in Edge (online); Deutsch nicht garantiert |
 | Oberfläche | Spanisch und Englisch | Spanisch, Englisch, Portugiesisch, Deutsch und Französisch (startet auf Englisch; ändern unter ⚙️ Settings → Language) |
-| Text | Bis zu 2000 Zeichen | Unbegrenzt |
+| Text | Bis zu 2000 Zeichen. **Neujahrsaktion: doppelt so viel gratis, 4000 Zeichen bis zum 1. April 2027, mit unbegrenzten Versuchen** | Unbegrenzt |
 | Tempo | 0.60×, 1.00× und 1.80× | Gesamter Bereich |
 | Extras | Eingeschränkte Optionen | Themes Dunkel und Neon, Musikplayer mit Liedtext (.srt) |
 | Preis | Kostenlos | 4 USD, einmalige Zahlung |
@@ -266,7 +266,7 @@ Synthèse vocale en ligne : écoutez vos notes de cours, des articles universita
 |---|---|---|
 | Langues de lecture | Espagnol, anglais et bilingue (aussi hors ligne) ; français et portugais uniquement avec William dans Edge (en ligne) | Espagnol, anglais et bilingue (aussi hors ligne) ; français et portugais uniquement avec William dans Edge (en ligne) |
 | Interface | Espagnol et anglais | Espagnol, anglais, portugais, allemand et français (démarre en anglais ; à changer dans ⚙️ Settings → Language) |
-| Texte | Jusqu’à 2000 caractères | Sans limite |
+| Texte | Jusqu’à 2000 caractères. **Offre du Nouvel An : le double gratuit, 4000 caractères jusqu’au 1er avril 2027, essais illimités** | Sans limite |
 | Vitesse | 0.60×, 1.00× et 1.80× | Plage complète |
 | Extras | Options limitées | Thèmes Sombre et Néon, lecteur de musique avec paroles (.srt) |
 | Prix | Gratuit | 4 USD, paiement unique |
