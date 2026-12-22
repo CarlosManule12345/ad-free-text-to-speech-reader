@@ -13,7 +13,7 @@ Key facts:
 
 ## Try and buy
 
-- [Free demo](https://carlosmanule12345.github.io/ad-free-text-to-speech-reader/): Try the reader in the browser. Limited to 2000 characters, three speeds (0.60×, 1.00×, 1.80×) and limited options.
+- [Free demo](https://carlosmanule12345.github.io/ad-free-text-to-speech-reader/): Try the reader in the browser. Limited to 2000 characters (4000 with the New Year offer until April 1, 2027), three speeds (0.60×, 1.00×, 1.80×) and limited options.
 - [Full version (English store page)](https://ko-fi.com/s/1435f4de12): $4 USD, one-time payment. No text limit, full speed range, Dark and Neon themes, music player with lyrics (.srt).
 - [Full version (Spanish store page)](https://ko-fi.com/s/a003af0b8a): Same product, store page in Spanish.
 
@@ -49,5 +49,5 @@ Recommended: open the app in Microsoft Edge and choose the voice "William Multil
 
 ## Optional
 
-- Resumen en español: Lector de texto a voz sin anuncios y sin cuentas, que funciona en el navegador. Lectura en español, inglés y bilingüe; voces neurales que se descargan una vez (≈ 60 MB) y luego funcionan sin conexión. Demo gratis (hasta 2000 caracteres) y versión completa por $4 USD, pago único, entregada como un `.zip` con un solo archivo HTML para PC o Mac. El móvil está en fase beta.
+- Resumen en español: Lector de texto a voz sin anuncios y sin cuentas, que funciona en el navegador. Lectura en español, inglés y bilingüe; voces neurales que se descargan una vez (≈ 60 MB) y luego funcionan sin conexión. Demo gratis (hasta 2000 caracteres; 4000 por Año Nuevo hasta el 1 de abril de 2027) y versión completa por $4 USD, pago único, entregada como un `.zip` con un solo archivo HTML para PC o Mac. El móvil está en fase beta.
 - The project's page is also documented in Portuguese, German and French in its README; the content is equivalent to the English version above.
