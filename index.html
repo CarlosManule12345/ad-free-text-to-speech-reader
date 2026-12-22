@@ -419,6 +419,10 @@
   .ny-btn { border: 0; cursor: pointer; }
   .ny-btn[aria-pressed="true"] { cursor: default; }
   .ny-btn[hidden] { display: none; }
+  .ny-btn.ny-fade { opacity: 0; pointer-events: none; transition: opacity 2.5s ease; }
+  @media (max-width: 1079px) { .ny-used body { padding-top: 244px; } .ny-used.is-phone body { padding-top: 200px; } }
+  /* Sin desenfoque en las tarjetas: al hacer scroll dejaba un recuadro sin pintar */
+  .glass, .btn-ghost { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   .ny-glow { animation: nyGlow 1.6s ease; }
   @keyframes nyGlow { 0% { opacity: .15; transform: translateY(4px); } 40% { opacity: 1; transform: none; background-color: rgba(232,189,104,.28); } }
   .ny-sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 100%, #2a2150, #0b0a1c 70%); opacity: 0; transition: opacity .7s; }
@@ -2866,6 +2870,8 @@
     const nyLive = () => Date.now() < new Date(2027, 3, 2).getTime();
     let nyOn = false;
     try { nyOn = localStorage.getItem('nyDouble') === '1'; } catch (e) {}
+    let nyGone = nyOn;
+    if (nyGone) document.documentElement.classList.add('ny-used');
     window.demoMax = () => (nyOn && nyLive() ? 4000 : 2000);
     const upd = () => {
       const MAX = window.demoMax();
@@ -2879,7 +2885,7 @@
     const paint = () => {
       const MAX = window.demoMax(), en = document.documentElement.lang === 'en';
       ['limitNote', 'limitFull'].forEach(id => { const n = $(id); n.innerHTML = n.innerHTML.replace(/2000|4000/g, MAX); });
-      nyBtn.hidden = !nyLive();
+      nyBtn.hidden = !nyLive() || nyGone;
       nyBtn.setAttribute('aria-pressed', String(nyOn));
       nyBtn.textContent = nyOn
         ? (en ? '✓ Double text on: 4000 characters' : '✓ Doble de texto activado: 4000 caracteres')
@@ -3029,6 +3035,8 @@
       nyOn = true;
       try { localStorage.setItem('nyDouble', '1'); } catch (e) {}
       paint(); upd(); fireworks(); greet();
+      setTimeout(() => nyBtn.classList.add('ny-fade'), 1200);
+      setTimeout(() => { nyGone = true; nyBtn.hidden = true; }, 3800);
       const note = $('limitNote').hidden ? $('limitFull') : $('limitNote');
       note.classList.add('ny-glow');
       note.addEventListener('animationend', () => note.classList.remove('ny-glow'), { once: true });
