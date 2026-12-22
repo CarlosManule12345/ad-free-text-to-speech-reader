@@ -3009,14 +3009,19 @@
     const greet = () => {
       const synth = window.speechSynthesis;
       if (!synth || synth.speaking) return;   // no interrumpe una lectura en curso
-      const voices = synth.getVoices(), es = voices.filter(v => /^es([-_]|$)/i.test(v.lang));
+      const en = document.documentElement.lang === 'en';   // idioma actual de la página
+      const voices = synth.getVoices(), mine = voices.filter(v => (en ? /^en([-_]|$)/i : /^es([-_]|$)/i).test(v.lang));
       // En computadora, William Multilingual si el navegador lo ofrece; en celular, nunca
       const william = !document.documentElement.classList.contains('is-phone') && navigator.onLine &&
         voices.find(v => /william/i.test(v.name) && /multilingual/i.test(v.name));
-      const voice = william || es.find(v => /es[-_]MX/i.test(v.lang)) || es.find(v => /es[-_]US/i.test(v.lang)) || es[0];
-      const u = new SpeechSynthesisUtterance('¡Qué gusto tenerte aquí! Como parte de nuestro inicio de año, hoy tienes el doble de voz gratuita. Úsala hasta el primero de abril.');
+      const pref = en ? ['en-US', 'en-GB'] : ['es-MX', 'es-US'];
+      const byLang = l => mine.find(v => v.lang.replace('_', '-').toLowerCase() === l.toLowerCase());
+      const voice = william || byLang(pref[0]) || byLang(pref[1]) || mine[0];
+      const u = new SpeechSynthesisUtterance(en
+        ? 'So glad to have you here! To kick off the new year, today you get double the voice for free. Use it until April first.'
+        : '¡Qué gusto tenerte aquí! Como parte de nuestro inicio de año, hoy tienes el doble de voz gratuita. Úsala hasta el primero de abril.');
       if (voice) u.voice = voice;
-      u.lang = william ? 'es-MX' : (voice ? voice.lang.replace('_', '-') : 'es-MX');
+      u.lang = william || !voice ? pref[0] : voice.lang.replace('_', '-');
       synth.speak(u);
     };
     nyBtn.addEventListener('click', () => {
