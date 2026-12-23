@@ -2019,29 +2019,118 @@
      neural.predict() vuelve a cargar el modelo (≈ 60 MB) en cada fragmento, y por eso cada
      cambio de idioma tardaba varios segundos. Aquí cada modelo se carga una sola vez y queda en memoria. */
   const models = new Map();
+
+  /* El motor neuronal corre en un proceso aparte (Web Worker): generar voz ya no congela la pantalla ni
+     el resaltado. piperEngine() no usa nada de la página, por eso puede copiarse tal cual al Worker; si el
+     navegador no permite crearlo (o falla), la misma función se ejecuta aquí como antes. */
+  function piperEngine() {
+    let libs = null;
+    const sessions = new Map();
+    const blobUrl = (b, type) => URL.createObjectURL(new Blob([b], { type }));
+    // El código del motor se importa desde el texto guardado (blob), así no hace falta el CDN al arrancar
+    const importSource = async (src, url) => {
+      if (/\b(?:from|import)\s*["'](?:\/npm\/|\.{1,2}\/|https?:)/.test(src)) return import(url);   // tendría dependencias: solo con CDN
+      const u = blobUrl(src, 'text/javascript');
+      try { return await import(u); } finally { URL.revokeObjectURL(u); }
+    };
+    return {
+      async init(a) {
+        const [piper, mod] = await Promise.all([importSource(a.pSrc, a.pUrl), importSource(a.oSrc, a.oUrl)]);
+        const ort = mod.env ? mod : mod.default;
+        ort.env.allowLocalModels = false;
+        ort.env.wasm.numThreads = a.threads;
+        ort.env.wasm.wasmPaths = Object.fromEntries(a.wasmNames.map(n => [n, n === a.wasmName ? blobUrl(a.oWasm, 'application/wasm') : a.wasmBase + n]));
+        libs = { piper, ort, wasm: blobUrl(a.pWasm, 'application/wasm'), data: blobUrl(a.pData, 'application/octet-stream') };
+      },
+      async load(a) {
+        sessions.set(a.id, { config: a.config, session: await libs.ort.InferenceSession.create(a.model) });
+      },
+      drop(a) { sessions.delete(a.id); },
+      async synth(a) {
+        const { piper, ort, wasm, data } = libs, { config, session } = sessions.get(a.id);
+        const ids = await new Promise((resolve, reject) => {
+          piper.createPiperPhonemize({
+            print: l => resolve(JSON.parse(l).phoneme_ids),
+            printErr: l => reject(new Error(l)),
+            locateFile: f => f.endsWith('.wasm') ? wasm : f.endsWith('.data') ? data : f
+          }).then(m => m.callMain(['-l', config.espeak.voice, '--input', JSON.stringify([{ text: a.text.trim() }]), '--espeak_data', '/espeak-ng-data'])).catch(reject);
+        });
+        const q = config.inference;
+        const feeds = {
+          input: new ort.Tensor('int64', ids, [1, ids.length]),
+          input_lengths: new ort.Tensor('int64', [ids.length]),
+          scales: new ort.Tensor('float32', [q.noise_scale, q.length_scale, q.noise_w])
+        };
+        if (Object.keys(config.speaker_id_map).length) feeds.sid = new ort.Tensor('int64', [0]);
+        const { output } = await session.run(feeds);
+        return { samples: new Float32Array(output.data), rate: config.audio.sample_rate };
+      }
+    };
+  }
+  function workerHost() {   // lado del Worker: recibe encargos y devuelve resultados
+    const engine = piperEngine();
+    let chain = Promise.resolve();                 // de uno en uno y en orden
+    self.onmessage = ({ data: { n, op, args } }) => {
+      chain = chain.then(async () => {
+        try {
+          const out = await engine[op](args);
+          self.postMessage({ n, out }, out && out.samples ? [out.samples.buffer] : []);
+        } catch (e) { self.postMessage({ n, err: String(e && e.message || e) }); }
+      });
+    };
+  }
+  let worker = null, workerOff = false, inline = null, epoch = 0, seq = 0;
+  const pending = new Map();
+  const spawnWorker = () => {
+    const url = URL.createObjectURL(new Blob([piperEngine.toString() + '\n(' + workerHost.toString() + ')();'], { type: 'text/javascript' }));
+    const w = new Worker(url);
+    w.onmessage = ({ data: { n, out, err } }) => {
+      const p = pending.get(n); if (!p) return;
+      pending.delete(n);
+      if (err) p.reject(new Error(err)); else p.resolve(out);
+    };
+    w.onerror = e => { console.warn('El Worker de voz falló:', e.message); resetEngine(true); };
+    return w;
+  };
+  function call(op, args, transfer) {
+    if (!workerOff && !worker) {
+      try { worker = spawnWorker(); } catch (e) { console.warn('Sin Web Worker:', e); workerOff = true; }
+    }
+    if (workerOff) return (inline || (inline = piperEngine()))[op](args);
+    return new Promise((resolve, reject) => {
+      const n = ++seq; pending.set(n, { resolve, reject });
+      worker.postMessage({ n, op, args }, transfer || []);
+    });
+  }
+  // Libera el motor y los modelos de memoria; `broken` = el Worker no sirve y se sigue sin él
+  function resetEngine(broken) {
+    epoch++; libs = null; inline = null; models.clear();
+    if (worker) { worker.terminate(); worker = null; }
+    if (broken) workerOff = true;
+    pending.forEach(p => p.reject(new Error('motor reiniciado'))); pending.clear();
+  }
+
+  // En el celular se dejan núcleos libres para la pantalla y el sistema
+  const threadCount = () => !ORT_THREADS ? 1 : isPhone ? Math.min(4, Math.max(1, Math.floor(navigator.hardwareConcurrency / 2))) : navigator.hardwareConcurrency;
   let libs = null;
   const once = (map, key, make) => {
     if (!map.has(key)) { const p = make(); p.catch(() => map.delete(key)); map.set(key, p); }
     return map.get(key);
-  };
-  // El código del motor se importa desde el texto guardado (blob), así no hace falta el CDN al arrancar
-  const importSource = async (src, url) => {
-    if (/\b(?:from|import)\s*["'](?:\/npm\/|\.{1,2}\/|https?:)/.test(src)) return import(url);   // tendría dependencias: solo con CDN
-    const u = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
-    try { return await import(u); } finally { URL.revokeObjectURL(u); }
   };
   function loadLibs() {
     if (!libs) {
       libs = (async () => {
         await variantReady;
         const [pSrc, oSrc, oWasm, pWasm, pData] = await Promise.all(ENGINE.map(([k, u, kind]) => getAsset(k, u, kind)));
-        const [piper, mod] = await Promise.all([importSource(pSrc, ENGINE[0][1]), importSource(oSrc, ENGINE[1][1])]);
-        const ort = mod.env ? mod : mod.default;
-        const blobUrl = (b, type) => URL.createObjectURL(new Blob([b], { type }));
-        ort.env.allowLocalModels = false;
-        ort.env.wasm.numThreads = ORT_THREADS ? navigator.hardwareConcurrency : 1;
-        ort.env.wasm.wasmPaths = Object.fromEntries(ORT_WASM_NAMES.map(n => [n, n === ORT_WASM ? blobUrl(oWasm, 'application/wasm') : ORT_WASM_BASE + n]));
-        return { piper, ort, wasm: blobUrl(pWasm, 'application/wasm'), data: blobUrl(pData, 'application/octet-stream') };
+        const args = { pSrc, pUrl: ENGINE[0][1], oSrc, oUrl: ENGINE[1][1], oWasm, pWasm, pData, threads: threadCount(), wasmNames: ORT_WASM_NAMES, wasmName: ORT_WASM, wasmBase: ORT_WASM_BASE };
+        try { await call('init', args); }
+        catch (e) {
+          if (workerOff) throw e;
+          console.warn('El motor no arrancó en el Worker, se usa en la página:', e);
+          if (worker) { worker.terminate(); worker = null; }
+          workerOff = true;
+          await call('init', args);
+        }
       })();
       libs.catch(() => { libs = null; });
     }
@@ -2063,12 +2152,15 @@
     const subs = voiceSubs.get(id);
     if (progress) subs.add(progress);
     return once(models, id, async () => {
-    const { ort } = await loadLibs();
+    await loadLibs();
+    const born = epoch;
     const url = HF_BASE + '/' + pathMap.get(id);
     const config = JSON.parse(new TextDecoder().decode(await voiceFile(url + '.json')));
     const model = await voiceFile(url, f => subs.forEach(fn => fn(f)));
     have.add(id);
-    return { config, session: await ort.InferenceSession.create(model) };
+    if (born !== epoch) throw new Error('motor reiniciado');
+    await call('load', { id, config, model }, [model]);
+    return true;
     }).finally(() => subs.delete(progress));
   };
 
@@ -2110,24 +2202,10 @@
   }
 
   async function synthesize(voiceId, text) {
-    const { piper, ort, wasm, data } = await loadLibs();
-    const { config, session } = await loadVoice(voiceId);
-    const ids = await new Promise((resolve, reject) => {
-      piper.createPiperPhonemize({
-        print: l => resolve(JSON.parse(l).phoneme_ids),
-        printErr: l => reject(new Error(l)),
-        locateFile: f => f.endsWith('.wasm') ? wasm : f.endsWith('.data') ? data : f
-      }).then(m => m.callMain(['-l', config.espeak.voice, '--input', JSON.stringify([{ text: text.trim() }]), '--espeak_data', '/espeak-ng-data'])).catch(reject);
-    });
-    const q = config.inference;
-    const feeds = {
-      input: new ort.Tensor('int64', ids, [1, ids.length]),
-      input_lengths: new ort.Tensor('int64', [ids.length]),
-      scales: new ort.Tensor('float32', [q.noise_scale, q.length_scale, q.noise_w])
-    };
-    if (Object.keys(config.speaker_id_map).length) feeds.sid = new ort.Tensor('int64', [0]);
-    const { output } = await session.run(feeds);
-    return toWav(output.data, config.audio.sample_rate, /[.!?…]$/.test(text) ? 0.25 : /[,:]$/.test(text) ? 0.12 : 0.03);
+    await loadLibs();
+    await loadVoice(voiceId);
+    const { samples, rate } = await call('synth', { id: voiceId, text });
+    return toWav(samples, rate, /[.!?…]$/.test(text) ? 0.25 : /[,:]$/.test(text) ? 0.12 : 0.03);
   }
 
   let queue = Promise.resolve();            // el modelo genera un fragmento a la vez
@@ -2257,11 +2335,12 @@
     if (offBusy) return;
     warmOff = true; warmGen++;
     const safe = p => p.catch(() => {});
-    if (id === '__engine') { await Promise.all(ENGINE.map(([k]) => safe(idb.del(k)))); libs = null; }
+    if (id === '__engine') { await Promise.all(ENGINE.map(([k]) => safe(idb.del(k)))); resetEngine(); }
     else {
       const nm = id + '.onnx';
       await Promise.all([safe(idb.del('voice:' + nm)), safe(idb.del('voice:' + nm + '.json')), opfsRemove(nm), opfsRemove(nm + '.json')]);
       models.delete(id);
+      if (worker || inline) call('drop', { id }).catch(() => {});
     }
     setOffMsg(null);
     await refreshHave();
@@ -2545,14 +2624,15 @@
         setStatus('st.gen', 'loading');
         await Promise.all(chunks.slice(from, from + 3).map((_, k) => getUrl(from + k)));
         if (my !== token) return;
-        (async () => { for (let k = from + 3; k < chunks.length && my === token; k++) await getUrl(k).catch(() => {}); })();
+        const AHEAD = 6;
+        const prefetch = at => { for (let k = at + 1; k <= at + AHEAD && k < chunks.length; k++) getUrl(k).catch(() => {}); };
         while (i < chunks.length) {
           if (my !== token) return;
           if (!cache.has(i)) setStatus('st.gen', 'loading');
           const url = await getUrl(i);
           if (my !== token) return;
           if (nSeek) { ({ i, start: startAt } = nSeek); nSeek = null; continue; }
-          curChunk = i; showChunkUI(i);
+          curChunk = i; showChunkUI(i); prefetch(i);
           setStatus(paused ? 'st.pause' : 'st.play', paused ? '' : 'live');
           await playUrl(url, my, startAt); startAt = null;
           if (my !== token) return;
@@ -2660,6 +2740,7 @@
     } else {
       resumeNow = true;
     }
+    if (bgReady) bgSync(true);
     setStatus(paused ? 'st.pause' : 'st.play', paused ? '' : 'live');
   }
 
@@ -2804,10 +2885,10 @@
     bgModal.oncancel = e => { e.preventDefault(); done(null); };
     bgModal.showModal();
   }
-  // Silencio en bucle: mantiene viva la sesión de audio cuando la voz es del sistema (las voces neurales ya usan <audio>)
+  // Silencio en bucle: mantiene viva la sesión de audio con la app minimizada (también entre fragmentos neuronales)
   let keep = null;
   function silentWav() {
-    const n = 8000, b = new DataView(new ArrayBuffer(44 + n));
+    const n = 80000, b = new DataView(new ArrayBuffer(44 + n));
     const w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
     w(0, 'RIFF'); b.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
     b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, n, true);
@@ -2830,7 +2911,7 @@
       if (active && window.MediaMetadata) ms.metadata = new MediaMetadata({ title: t('title'), artist: 'Charly DesignerUx' });
       ms.playbackState = on ? (paused ? 'paused' : 'playing') : 'none';
     }
-    if (active && engine !== 'neural') {
+    if (active && !paused) {
       if (!keep) { keep = new Audio(silentWav()); keep.loop = true; }
       keep.play().catch(() => {});
     } else if (keep) keep.pause();
