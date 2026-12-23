@@ -2383,6 +2383,13 @@
   /* ---------- Subtítulos dinámicos: enfoque en la palabra que suena ---------- */
   let words = [], cum = [], curIdx = -1;
 
+  // Peso de cada palabra ~ lo que tarda en decirse. En Android con voz neuronal se usa el mismo
+  // sistema por sílabas (uno por idioma) de las voces del sistema; en el resto, letras + puntuación.
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  const partWeight = (part, lang) => (isAndroid && engine === 'neural')
+    ? wordWeight(part, lang === 'en' ? 'en' : 'es')
+    : part.replace(/[^\p{L}\p{N}]/gu, '').length + 1 + (/[.!?…]$/.test(part) ? 4 : /[,:;]$/.test(part) ? 2 : 0);
+
   function showChunk(text) { morphNow(() => fillChunk(text)); }
   function fillChunk(text) {
     el.now.textContent = ''; nowKey = null;
@@ -2395,8 +2402,7 @@
       span.className = 'w';
       span.textContent = part;
       el.now.appendChild(span);
-      // Peso de la palabra ~ lo que tarda en decirse (letras + pausa si cierra con puntuación)
-      total += part.replace(/[^\p{L}\p{N}]/gu, '').length + 1 + (/[.!?…]$/.test(part) ? 4 : /[,:;]$/.test(part) ? 2 : 0);
+      total += partWeight(part, curLangs[shownChunk]);
       words.push({ el: span, start: pos, end: pos + part.length });
       cum.push(total);
       pos += part.length;
@@ -2441,18 +2447,18 @@
      Cada frase pesa lo que tarda en decirse (mismo criterio que los subtítulos),
      así la barra representa todo el texto, no solo la frase actual. */
   let plan = [], prefix = [], totalW = 1;
-  function analyze(text) {
+  function analyze(text, lang) {
     const starts = [], cum = []; let pos = 0, total = 0;
     text.split(/(\s+)/).forEach(part => {
       if (!part) return;
       if (/^\s+$/.test(part)) { pos += part.length; return; }
-      total += part.replace(/[^\p{L}\p{N}]/gu, '').length + 1 + (/[.!?…]$/.test(part) ? 4 : /[,:;]$/.test(part) ? 2 : 0);
+      total += partWeight(part, lang);
       starts.push(pos); cum.push(total); pos += part.length;
     });
     return { starts, cum, total: total || 1 };
   }
   function buildPlan(chunks) {
-    plan = chunks.map(analyze); prefix = []; let acc = 0;
+    plan = chunks.map((c, i) => analyze(c, curLangs[i])); prefix = []; let acc = 0;
     plan.forEach(p => { prefix.push(acc); acc += p.total; });
     totalW = acc || 1;
   }
