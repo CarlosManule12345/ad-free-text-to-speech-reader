@@ -120,7 +120,7 @@
   .now { min-height: 110px; margin: 14px 0 20px; text-align: center; font-family: var(--serif); font-weight: 300; font-size: clamp(19px, 3.2vw, 25px); line-height: 1.8; color: var(--muted); font-style: italic; }
   .now .w { color: var(--muted); font-style: normal; }
   .now .w.done { color: var(--text); }
-  .now .w.cur { color: #1b1407; font-weight: 500; background: var(--gold); border-radius: .3em; box-shadow: 0 0 0 .14em var(--gold), 0 0 26px rgba(233,201,138,.5); }
+  .now .w.cur { color: #1b1407; background: var(--gold); border-radius: .3em; box-shadow: 0 0 0 .14em var(--gold), 0 0 26px rgba(233,201,138,.5); }
   .stage.live .now { color: var(--text); }
   .progress { height: 3px; border-radius: 99px; background: rgba(var(--ink),.08); overflow: hidden; }
   .progress i { display: block; height: 100%; width: var(--p, 0%); border-radius: 99px; background: linear-gradient(90deg, var(--violet), var(--cyan), var(--gold)); }
@@ -950,7 +950,20 @@
   const el = { text: $('textInput'), voice: $('voiceSelect'), rate: $('rateRange'), rateVal: $('rateVal'), play: $('playBtn'),
     playLabel: $('playLabel'), playIcon: $('playIcon'), stop: $('stopBtn'), clear: $('clearBtn'), status: $('statusText'),
     now: $('now'), bar: $('bar'), stage: $('stage'), chunkInfo: $('chunkInfo'), tag: $('engineTag'), note: $('note'), back: $('backBtn'), fwd: $('fwdBtn'), scrub: $('scrub') };
-  const setNow = key => { nowKey = key; el.now.textContent = t(key); };
+  // El visor estira o contrae su altura suavemente cuando cambia el texto, en vez de saltar
+  let nowAnim = null;
+  function morphNow(change) {
+    const from = el.now.offsetHeight;          // se mide antes de cancelar: si iba a medio camino, sigue desde ahí
+    if (nowAnim) { nowAnim.cancel(); nowAnim = null; }
+    el.now.style.overflow = '';
+    change();
+    const to = el.now.offsetHeight;
+    if (from === to || !el.now.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    el.now.style.overflow = 'hidden';
+    const a = nowAnim = el.now.animate([{ height: from + 'px', minHeight: 0 }, { height: to + 'px', minHeight: 0 }], { duration: 450, easing: 'cubic-bezier(.4, 0, .2, 1)' });
+    a.onfinish = () => { if (nowAnim === a) { nowAnim = null; el.now.style.overflow = ''; } };
+  }
+  const setNow = key => { nowKey = key; morphNow(() => { el.now.textContent = t(key); }); };
   const setProg = pct => el.scrub.style.setProperty('--p', Math.min(Math.max(pct, 0), 100) + '%');
 
   /* ---------- Almacenamiento sin conexión ----------
@@ -2370,7 +2383,8 @@
   /* ---------- Subtítulos dinámicos: enfoque en la palabra que suena ---------- */
   let words = [], cum = [], curIdx = -1;
 
-  function showChunk(text) {
+  function showChunk(text) { morphNow(() => fillChunk(text)); }
+  function fillChunk(text) {
     el.now.textContent = ''; nowKey = null;
     words = []; cum = []; curIdx = -1;
     let total = 0, pos = 0;
