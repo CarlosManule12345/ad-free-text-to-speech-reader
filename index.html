@@ -2211,8 +2211,27 @@
     v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
     v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
     for (let k = 0; k < n; k++) v.setInt16(44 + k * 2, Math.max(-1, Math.min(1, samples[a + k])) * 32767, true);
-    return new Blob([v.buffer], { type: 'audio/wav' });
+    const wav = new Blob([v.buffer], { type: 'audio/wav' });
+    wav.pauses = findPauses(samples.subarray(a, b), rate);
+    return wav;
   }
+
+  // Silencios dentro del audio, en fracciones (0..1) de su duración: `gaps` son las pausas intermedias
+  // y `end` el instante en que termina de oírse la voz. Sirven para anclar el subrayado.
+  function findPauses(x, rate) {
+    const step = Math.round(rate * 0.01), gaps = [];
+    let from = -1, voiced = false, end = x.length;
+    for (let p = 0; p < x.length; p += step) {
+      let peak = 0;
+      for (let k = p; k < p + step && k < x.length; k++) peak = Math.max(peak, Math.abs(x[k]));
+      if (peak < 0.015) { if (from < 0) from = p; continue; }
+      if (from >= 0 && voiced && p - from >= rate * 0.13) gaps.push([from / x.length, p / x.length]);
+      from = -1; voiced = true;
+    }
+    if (from >= 0) end = from;
+    return { gaps, end: end / x.length };
+  }
+  const pauseMap = new Map();    // url del audio -> sus pausas
 
   async function synthesize(voiceId, text) {
     await loadLibs();
@@ -2227,7 +2246,9 @@
       let wav;
       try { wav = await synthesize(voiceId, text); }
       catch (e) { console.warn('Motor rápido no disponible, se usa el original:', e); wav = await neural.predict({ text, voiceId }); }
-      return URL.createObjectURL(wav);
+      const url = URL.createObjectURL(wav);
+      if (wav.pauses) pauseMap.set(url, wav.pauses);
+      return url;
     });
     queue = job.catch(() => {});
     return job;
@@ -2430,16 +2451,46 @@
   }
 
   // Voces neuronales: no entregan tiempos por palabra, así que se sigue el audio en reproducción
-  // En Android el subrayado iba atrasado respecto a lo que se oye: se adelanta 0,8 s de escucha.
-  // Entra de forma gradual al empezar cada audio, para no saltarse las primeras palabras.
-  const LEAD = isAndroid ? 0.8 : 0;
-  const wordFrac = () => Math.min(1, (audio.currentTime + Math.min(audio.currentTime, LEAD * audio.playbackRate)) / audio.duration);
+  // Android: cada pausa real del audio se empareja con la coma o el punto más cercano del texto, y entre
+  // ancla y ancla el tiempo se reparte por sílabas. Así un error no se arrastra hasta el final.
+  // `anchors` = lista de [fracción de tiempo, fracción de texto]; null = reparto proporcional de siempre.
+  let anchors = null;
+  function alignPauses(info) {
+    const total = cum[cum.length - 1];
+    if (!isAndroid || !info || !total) return null;
+    const pauseW = k => { const tx = words[k].el.textContent; return /[.!?…]\W*$/.test(tx) ? 2 : /[,:;]\W*$/.test(tx) ? 1 : 0; };
+    const pairs = [];
+    info.gaps.forEach((g, n) => {
+      for (let k = 0; k < words.length - 1; k++) {
+        if (!pauseW(k)) continue;
+        const d = Math.abs((g[0] + g[1]) / 2 - (cum[k] - pauseW(k) / 2) / total);
+        if (d < 0.18) pairs.push({ n, k, d });
+      }
+    });
+    const used = [];                                 // primero las parejas más cercanas, sin cruzarse
+    pairs.sort((a, b) => a.d - b.d).forEach(c => { if (used.every(u => (c.n - u.n) * (c.k - u.k) > 0)) used.push(c); });
+    const pts = [[0, 0]];
+    used.sort((a, b) => a.n - b.n).forEach(({ n, k }) => pts.push([info.gaps[n][0], (cum[k] - pauseW(k)) / total], [info.gaps[n][1], cum[k] / total]));
+    pts.push([info.end, (total - pauseW(words.length - 1)) / total], [1, 1]);
+    // Nunca retrocede: se descarta cualquier ancla que rompa el orden
+    return pts.filter((p, i) => !i || pts.slice(0, i).every(q => p[0] >= q[0] && p[1] >= q[1]));
+  }
+  function interp(v, from, to) {
+    if (!anchors) return v;
+    for (let i = 1; i < anchors.length; i++) {
+      const a = anchors[i - 1], b = anchors[i];
+      if (v <= b[from]) return b[from] > a[from] ? a[to] + (b[to] - a[to]) * (v - a[from]) / (b[from] - a[from]) : b[to];
+    }
+    return 1;
+  }
+  const wordPos = time => interp(time, 0, 1);        // momento del audio -> posición en el texto
+  const timeOf = pos => interp(pos, 1, 0);           // posición en el texto -> momento del audio
 
   function trackNeural(my) {
     let id;
     const tick = () => {
       if (my !== token) return;
-      if (isFinite(audio.duration) && audio.duration > 0) { focusFrac(wordFrac()); if (!scrubbing) paint(curChunk, audio.currentTime / audio.duration); }
+      if (isFinite(audio.duration) && audio.duration > 0) { const r = audio.currentTime / audio.duration; focusFrac(wordPos(r)); if (!scrubbing) paint(curChunk, r); }
       id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);
@@ -2494,6 +2545,7 @@
   function playUrl(url, my, startAt) {
     return new Promise(resolve => {
       audio.src = url; audio.playbackRate = parseFloat(el.rate.value);
+      anchors = alignPauses(pauseMap.get(url));
       const stopTrack = trackNeural(my);
       audioLive = true;
       const finish = () => { cancelPlay = null; audioLive = false; stopTrack(); if (my === token) focusWord(words.length); resolve(); };
@@ -2784,9 +2836,9 @@
   function seekTo(i, r) {
     if (engine === 'neural') {
       if (i === curChunk && audioLive && isFinite(audio.duration) && audio.duration) {
-        audio.currentTime = r * audio.duration; focusFrac(r);
+        audio.currentTime = timeOf(r) * audio.duration; focusFrac(r);
       } else {
-        nSeek = { i, start: dur => r * dur };
+        nSeek = { i, start: dur => timeOf(r) * dur };
         if (cancelPlay) cancelPlay();
       }
     } else {
