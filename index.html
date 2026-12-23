@@ -2430,11 +2430,16 @@
   }
 
   // Voces neuronales: no entregan tiempos por palabra, así que se sigue el audio en reproducción
+  // En Android el subrayado iba atrasado respecto a lo que se oye: se adelanta 0,8 s de escucha.
+  // Entra de forma gradual al empezar cada audio, para no saltarse las primeras palabras.
+  const LEAD = isAndroid ? 0.8 : 0;
+  const wordFrac = () => Math.min(1, (audio.currentTime + Math.min(audio.currentTime, LEAD * audio.playbackRate)) / audio.duration);
+
   function trackNeural(my) {
     let id;
     const tick = () => {
       if (my !== token) return;
-      if (isFinite(audio.duration) && audio.duration > 0) { const r = audio.currentTime / audio.duration; focusFrac(r); if (!scrubbing) paint(curChunk, r); }
+      if (isFinite(audio.duration) && audio.duration > 0) { focusFrac(wordFrac()); if (!scrubbing) paint(curChunk, audio.currentTime / audio.duration); }
       id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);
