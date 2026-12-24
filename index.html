@@ -433,6 +433,10 @@
   .editor .limit-full { font-size: 12.5px; color: var(--text); font-weight: 400; background: rgba(232,189,104,.18); border-top: 1px solid var(--gold); border-radius: 0 0 var(--radius) var(--radius); padding-top: 14px; }
   .limit-full a { color: var(--accent-text); font-weight: 600; }
   .editor .limit-note[hidden] { display: none; }
+  .pdf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 24px; border-top: 1px solid var(--border); }
+  .pdf-row .pdf-btn { min-height: 40px; margin: 0; }
+  .pdf-hint { font-size: 11.5px; color: var(--muted); font-weight: 300; }
+  .editor .pdf-note { overflow-wrap: anywhere; }
   /* Interruptor de cookies en Ajustes */
   .cookie-set { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); }
   .cookie-set .ck-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
@@ -585,6 +589,15 @@
   <section class="glass editor">
     <div class="editor-head"><span data-i18n="editor.head">Texto a leer</span><span class="count" id="charCount">0 / 12000</span></div>
     <textarea id="textInput" data-clarity-mask="True" placeholder="" spellcheck="false" maxlength="12000"></textarea>
+    <div class="pdf-row">
+      <button type="button" class="shared-btn pdf-btn" id="pdfBtn">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-8zM9 1.5v4h4M8 12.5v-4M6 10l2-2 2 2"/></svg>
+        <span data-i18n="pdf.btn">Subir PDF</span>
+      </button>
+      <span class="pdf-hint" data-i18n="pdf.hint">Gratis hasta 4000 palabras por PDF</span>
+      <input type="file" id="pdfFile" accept="application/pdf,.pdf" hidden>
+    </div>
+    <p class="limit-note pdf-note" id="pdfNote" role="status" aria-live="polite" data-clarity-mask="True" hidden></p>
     <p class="limit-note" id="limitNote" data-i18n-html="limit.note">Demo: límite de <strong>2000 caracteres</strong> (incluye espacios). Este límite se quita en la versión de <a href="https://ko-fi.com/charly_designerux/shop#" target="_blank" rel="noopener noreferrer">Ko-fi</a>.</p>
     <p class="limit-note limit-full" id="limitFull" role="status" data-i18n-html="limit.full" hidden>Llegaste al límite de 2000 caracteres de la versión gratuita. Si estás estudiando textos largos, desbloquea lecturas sin límite, modo oscuro y actualizaciones de por vida por solo $4 USD en <a href="https://ko-fi.com/charly_designerux/shop#" target="_blank" rel="noopener noreferrer">Ko-Fi</a>.</p>
   </section>
@@ -870,6 +883,16 @@
     'help.demo': ["<strong>Estás viendo una demostración recortada</strong> del software: algunas opciones están bloqueadas (🔒) o limitadas. Puedes comprar la versión completa en mi página de <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-fi</a>.", "<strong>You’re viewing a trimmed-down demo</strong> of the software: some options are locked (🔒) or limited. You can buy the full version on my <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-fi</a> page."],
     'demo.share': ["Compartir <strong>demo gratuita</strong>", "Share <strong>free demo</strong>"],
     'limit.full': ["Llegaste al límite de 2000 caracteres de la versión gratuita. Si estás estudiando textos largos, desbloquea lecturas sin límite, modo oscuro y actualizaciones de por vida por solo $4 USD en <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-Fi</a>.", "You reached the 2000-character limit of the free version. If you’re studying long texts, unlock unlimited reading, dark mode and lifetime updates for just $4 USD on <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-Fi</a>."],
+    'pdf.btn': ["Subir PDF", "Upload PDF"],
+    'pdf.hint': ["Gratis hasta 4000 palabras por PDF", "Free up to 4000 words per PDF"],
+    'pdf.loading': ["Abriendo PDF…", "Opening PDF…"],
+    'pdf.page': ["Leyendo página {p} de {n}…", "Reading page {p} of {n}…"],
+    'pdf.ready': ["<strong>{name}</strong> listo: {w} palabras ({n} págs.). Toca Reproducir. Para volver a escribir, toca ✕.", "<strong>{name}</strong> is ready: {w} words ({n} pages). Tap Play. To type again, tap ✕."],
+    'pdf.cut': ["<strong>{name}</strong> ({n} págs.): la versión gratuita lee las primeras 4000 palabras (hasta la página {p}). El resto se desbloquea en <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-fi</a>.", "<strong>{name}</strong> ({n} pages): the free version reads the first 4000 words (up to page {p}). Unlock the rest on <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-fi</a>."],
+    'pdf.scan': ["Este PDF parece ser de fotos o escaneado sin texto seleccionable. Por ahora solo puedo leer PDF con texto (OCR).", "This PDF looks like images or a scan without selectable text. For now I can only read PDFs with a text layer (OCR)."],
+    'pdf.locked': ["Este PDF tiene contraseña. Quítasela y vuelve a subirlo.", "This PDF is password protected. Remove the password and upload it again."],
+    'pdf.error': ["No pude abrir el PDF. Revisa que el archivo no esté dañado y que tengas internet la primera vez.", "I couldn’t open the PDF. Check that the file isn’t damaged and that you’re online the first time."],
+    'pdf.words': ["palabras", "words"],
     'limit.note': ["Demo: límite de <strong>2000 caracteres</strong> (incluye espacios). Este límite se quita en la versión de <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-fi</a>.", "Demo: <strong>2000-character</strong> limit (spaces included). This limit is removed in the <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-fi</a> version."],
     'rate.note': ["Demo: solo velocidades <strong>0.60×</strong>, <strong>1.00×</strong> y <strong>1.80×</strong>. El rango completo de velocidad está en mi <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-fi</a>.", "Demo: only <strong>0.60×</strong>, <strong>1.00×</strong> and <strong>1.80×</strong> speeds. The full speed range is on my <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-fi</a>."],
     'lock.title': ["Disponible en la versión completa", "Available in the full version"],
@@ -2715,6 +2738,8 @@
           if (my !== token) return;
           if (nSeek) { ({ i, start: startAt } = nSeek); nSeek = null; continue; }
           i++;
+          // Con un PDF, se liberan los audios que quedaron muy atrás (si se regresa, se vuelven a generar)
+          if (window.pdfDoc) cache.forEach((pr, k) => { if (k < i - 6) { cache.delete(k); pr.then(u => URL.revokeObjectURL(u), () => {}); } });
         }
       } catch (e) {
         const alt = my === token && systemFallback();
@@ -3030,9 +3055,18 @@
     try { nyOn = localStorage.getItem('nyDouble') === '1'; } catch (e) {}
     let nyGone = nyOn;
     if (nyGone) document.documentElement.classList.add('ny-used');
-    window.demoMax = () => (nyOn && nyLive() ? 4000 : 2000);
+    const textMax = () => (nyOn && nyLive() ? 4000 : 2000);
+    // Con un PDF cargado, el tope son las palabras del PDF (ya recortadas al extraerlo)
+    window.demoMax = () => (window.pdfDoc ? window.pdfDoc.text.length : textMax());
     const upd = () => {
-      const MAX = window.demoMax();
+      if (window.pdfDoc) {
+        cc.textContent = window.pdfDoc.words + ' / 4000 ' + window.i18n.t('pdf.words');
+        cc.classList.toggle('full', window.pdfDoc.cut);
+        $('limitFull').hidden = true;
+        $('limitNote').hidden = true;
+        return;
+      }
+      const MAX = textMax();
       if (el.text.value.length > MAX) el.text.value = el.text.value.slice(0, MAX);
       cc.textContent = el.text.value.length + ' / ' + MAX;
       const full = el.text.value.length >= MAX;
@@ -3041,7 +3075,7 @@
       $('limitNote').hidden = full;
     };
     const paint = () => {
-      const MAX = window.demoMax(), en = document.documentElement.lang === 'en';
+      const MAX = textMax(), en = document.documentElement.lang === 'en';
       ['limitNote', 'limitFull'].forEach(id => { const n = $(id); n.innerHTML = n.innerHTML.replace(/2000|4000/g, MAX); });
       nyBtn.hidden = !nyLive() || nyGone;
       nyBtn.setAttribute('aria-pressed', String(nyOn));
@@ -3203,6 +3237,176 @@
     paint();
     el.text.addEventListener('input', upd);
     upd();
+    window.updCount = upd;
+  }
+
+  /* ---------- PDF con texto: extracción en el dispositivo, sin subir el archivo ---------- */
+  {
+    const PDF_WORDS = 4000;
+    const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
+    const btn = $('pdfBtn'), input = $('pdfFile'), note = $('pdfNote');
+    let lib = null, job = 0, msg = null;
+    const track = (name, params) => { try { gtag('event', name, params || {}); } catch (e) {} };   // nunca texto ni nombre del archivo
+    const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const show = (key, data = {}) => {
+      msg = [key, data];
+      note.innerHTML = t(key).replace(/\{(\w)\}|\{(name)\}/g, (_, a, b) => esc(data[a || b]));
+      note.hidden = false;
+    };
+    const count = str => (str.match(/\S+/g) || []).length;
+
+    // Una página -> líneas en orden de lectura (detecta dos columnas)
+    function pageLines(items, width, height) {
+      const parts = items.filter(i => i.str && i.str.trim() && Math.abs(i.transform[1]) < Math.abs(i.transform[0]) + 0.01)
+        .map(i => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width, h: Math.abs(i.transform[3]) || i.height || 10 }))
+        .sort((a, b) => b.y - a.y || a.x - b.x);
+      const rows = [];
+      for (const p of parts) {
+        const r = rows[rows.length - 1];
+        if (r && Math.abs(r.y - p.y) < Math.max(r.h, p.h) * 0.5) { r.parts.push(p); r.h = Math.max(r.h, p.h); }
+        else rows.push({ y: p.y, h: p.h, parts: [p] });
+      }
+      const segs = [];
+      rows.forEach((r, row) => {
+        let cur = null;
+        r.parts.sort((a, b) => a.x - b.x).forEach(p => {
+          const gap = cur ? p.x - cur.end : 0;
+          if (cur && gap < Math.max(r.h * 1.2, 12)) {
+            cur.s += (gap > r.h * 0.15 && !/\s$/.test(cur.s) && !/^\s/.test(p.s) ? ' ' : '') + p.s;
+            cur.end = p.x + p.w;
+          } else segs.push(cur = { s: p.s, x: p.x, end: p.x + p.w, y: r.y, h: r.h, row });
+        });
+      });
+      let gutter = 0, best = Infinity;
+      for (let g = width * 0.35; g <= width * 0.65; g += 3) {
+        const left = segs.filter(s => s.end <= g), right = segs.filter(s => s.x >= g);
+        const cross = segs.length - left.length - right.length;
+        const wide = a => a.reduce((n, s) => n + (s.end - s.x), 0) / a.length > width * 0.22;   // las tablas tienen celdas angostas
+        if (left.length >= 6 && right.length >= 6 && cross <= segs.length * 0.2 && cross < best && wide(left) && wide(right)) { best = cross; gutter = g; }
+      }
+      let out = [];
+      if (gutter) {
+        let L = [], R = [];
+        const flush = () => { out.push(...L, ...R); L = []; R = []; };
+        for (const s of segs) {
+          if (s.end <= gutter) L.push(s);
+          else if (s.x >= gutter) R.push(s);
+          else { flush(); out.push(s); }
+        }
+        flush();
+      } else {
+        for (const s of segs) {
+          const last = out[out.length - 1];
+          if (last && last.row === s.row) { last.s += ' ' + s.s; last.end = s.end; } else out.push({ ...s });
+        }
+      }
+      return out.map(s => ({ s: s.s.replace(/\s+/g, ' ').trim(), y: s.y, h: s.h, x: s.x, end: s.end, edge: s.y > height * 0.9 || s.y < height * 0.1 }));
+    }
+
+    // Quita encabezados/pies repetidos y números de página; une renglones y palabras cortadas
+    function assemble(pages) {
+      const sig = l => l.s.toLowerCase().replace(/\d+/g, '#');
+      const seen = new Map();
+      pages.forEach(p => new Set(p.filter(l => l.edge).map(sig)).forEach(k => seen.set(k, (seen.get(k) || 0) + 1)));
+      const min = Math.max(2, Math.min(3, pages.length));
+      const isNum = s => /^[-–—\s]*((p[aá]g(ina|\.)?|page)\s*)?(\d{1,4}|[ivxl]{1,6})(\s*(de|of|\/)\s*\d{1,4})?[-–—\s]*$/i.test(s);
+      const lines = [];
+      pages.forEach(p => p.forEach(l => { if (!(l.edge && (isNum(l.s) || seen.get(sig(l)) >= min))) lines.push(l); }));
+      const widths = lines.map(l => l.end - l.x).sort((a, b) => a - b);
+      const full = widths[Math.floor(widths.length * 0.8)] || 0;
+      let text = '', prev = null;
+      for (const l of lines) {
+        const bullet = /^([•▪◦●‣*-]|\d{1,2}[.)])\s/.test(l.s);
+        if (!prev) text = l.s;
+        else if (/\p{L}[-\u00AD]$/u.test(text) && /^\p{Ll}/u.test(l.s)) text = text.slice(0, -1) + l.s;
+        else {
+          const jump = prev.y - l.y;                                   // negativo = cambio de columna o de página
+          const short = prev.end - prev.x < full * 0.75;
+          const gap = jump > prev.h * 1.8;
+          const size = Math.abs(l.h - prev.h) > prev.h * 0.15;         // título
+          const para = bullet || gap || size || (short && /[.!?:…”"]$/.test(prev.s));
+          if (para && !/[.!?:…,;]$/.test(text) && (size || gap)) text += '.';
+          text += (para ? '\n\n' : ' ') + l.s;
+        }
+        prev = l;
+      }
+      return text.replace(/\u00AD/g, '').normalize('NFKC');
+    }
+
+    const clip = (text, max) => {
+      const re = /\S+/g; let n = 0, m;
+      while ((m = re.exec(text))) if (++n === max) return text.slice(0, re.lastIndex);
+      return text;
+    };
+
+    function exit() {
+      job++; msg = null; note.hidden = true; btn.disabled = false;
+      if (!window.pdfDoc) return;
+      window.pdfDoc = null;
+      el.text.readOnly = false; el.text.value = '';
+      window.updCount();
+    }
+
+    async function load(file) {
+      if (playing) stop();
+      exit();
+      const my = job;
+      btn.disabled = true;
+      show('pdf.loading');
+      let task = null;
+      try {
+        if (!lib) {
+          lib = await import(PDFJS + 'pdf.min.mjs');
+          lib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
+        }
+        const data = new Uint8Array(await file.arrayBuffer());
+        task = lib.getDocument({ data, isEvalSupported: false });
+        const pdf = await task.promise;
+        const pages = [], seenWords = [];
+        let raw = 0;
+        // Página por página, y se detiene al pasar el límite: así no se satura el celular
+        for (let n = 1; n <= pdf.numPages && raw <= PDF_WORDS * 1.2 + 100; n++) {
+          if (my !== job) return;
+          show('pdf.page', { p: n, n: pdf.numPages });
+          const page = await pdf.getPage(n);
+          const view = page.getViewport({ scale: 1, rotation: 0 });
+          const lines = pageLines((await page.getTextContent()).items, view.width, view.height);
+          page.cleanup();
+          pages.push(lines);
+          raw += count(lines.map(l => l.s).join(' '));
+          seenWords.push(raw);
+        }
+        if (my !== job) return;
+        const whole = assemble(pages);
+        const total = count(whole);
+        if (total < Math.min(pages.length * 8, 40) || !/\p{L}{2}/u.test(whole)) { show('pdf.scan'); track('pdf_no_text'); return; }
+        const cut = total > PDF_WORDS || pages.length < pdf.numPages;
+        const text = clip(whole, PDF_WORDS);
+        const words = count(text);
+        let last = seenWords.findIndex(v => v >= words) + 1 || pages.length;
+        window.pdfDoc = { text, words, cut };
+        el.text.readOnly = true;
+        el.text.value = text;
+        el.text.scrollTop = 0;
+        window.updCount();
+        show(cut ? 'pdf.cut' : 'pdf.ready', { name: file.name, n: pdf.numPages, w: words, p: last });
+        track('pdf_loaded', { pages: pdf.numPages <= 5 ? '1-5' : pdf.numPages <= 20 ? '6-20' : '21+' });
+        if (cut) track('pdf_limit_reached');
+      } catch (e) {
+        console.warn('PDF:', e);
+        if (my === job) show(e && e.name === 'PasswordException' ? 'pdf.locked' : 'pdf.error');
+      } finally {
+        if (task) task.destroy().catch(() => {});
+        if (my === job) btn.disabled = false;
+      }
+    }
+
+    btn.addEventListener('click', () => input.click());
+    input.addEventListener('change', () => { const f = input.files[0]; input.value = ''; if (f) load(f); });
+    el.clear.addEventListener('click', exit);
+    // Importar un respaldo reemplaza el texto: primero se cierra el PDF
+    $('bkFile').addEventListener('change', exit, true);
+    document.addEventListener('langchange', () => { if (msg) show(...msg); window.updCount(); });
   }
 
   // Miniaturas de los .ico; en celular no se muestran
