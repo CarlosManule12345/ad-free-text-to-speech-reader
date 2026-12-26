@@ -1490,6 +1490,66 @@
     return es === en ? prev : es > en ? 'es' : 'en';   // sin pistas: se mantiene el idioma anterior
   }
 
+  // Más vocabulario para reconocer frases dentro de una oración (sin palabras que existan en ambos idiomas)
+  ('i must show go on call you tomorrow tonight today job dog word can cant dont wont im youre its lets me\'s she him her us ' +
+   'where why who was be being been did does doing done got gets going gonna wanna take took give gave tell told said say ' +
+   'keep calm carry happy birthday morning night thank thanks much many every always never again better than out up down off ' +
+   'over under back home house school read speak talk mean means called right left real life day week year').split(' ').forEach(w => EN_W.add(w));
+  ('dijo dice ella él ellos nosotros usted ustedes vale frase favorita favorito perro gato casa escuela hola adiós gracias ' +
+   'fue fui iba dijiste dije quería sabe sé mañana noche tarde siempre nunca otra vez mejor peor quiere significa llama').split(' ').forEach(w => ES_W.add(w));
+  EN_W.delete('dice'); EN_W.delete('me\'s');
+
+  /* Checkpoint: cada oración se analiza desde cero y se divide en tramos de un solo idioma.
+     Puntuación por palabra: > 0 inglés, < 0 español. Cambiar de idioma cuesta, para no partir por una palabra dudosa. */
+  const SWITCH_COST = 2.5;
+  function pointOf(raw, midSentence) {
+    const w = raw.toLowerCase(), inEn = EN_W.has(w), inEs = ES_W.has(w);
+    if (inEn !== inEs) return inEn ? 2 : -2;
+    if (inEn) return 0;
+    if (LOAN.has(w)) return 1;
+    if (midSentence && /^\p{Lu}/u.test(raw)) return 0;          // nombres propios: no deciden
+    if (/[áéíóúñü]/i.test(w)) return -2;
+    const sc = wordScore(raw);
+    return sc >= AUTO_EN ? 2 : sc <= AUTO_ES ? -2 : sc > 0 ? .5 : sc < 0 ? -.5 : 0;
+  }
+  // Idioma que más aparece en el texto: desempata las oraciones sin pistas («Ok.»)
+  function mainLang(text) {
+    let n = 0;
+    for (const w of text.match(/[\p{L}']+/gu) || []) n += Math.sign(pointOf(w, true));
+    return n > 0 ? 'en' : 'es';
+  }
+  function splitByLang(sen, main) {
+    const words = [], re = /[\uE000\uE002\uE003][^\uE001]*\uE001|[\p{L}']+/gu;
+    let m;
+    while ((m = re.exec(sen))) {
+      if (/^[\uE000\uE002\uE003]/.test(m[0])) continue;        // glosario y {llaves} mandan aparte
+      const before = sen.slice(0, m.index).trimEnd().slice(-1);
+      words.push({ i: m.index, p: pointOf(m[0], !!before && !/[.!?…¿¡:"«“]/.test(before)) });
+    }
+    if (!words.length) return [{ t: sen, lang: main }];
+    // Recorrido que elige la mejor secuencia de idiomas (0 = español, 1 = inglés)
+    const bias = main === 'en' ? [0, .1] : [.1, 0];
+    let score = [bias[0] - words[0].p, bias[1] + words[0].p];
+    const from = [];
+    for (let k = 1; k < words.length; k++) {
+      const f = [0, 1].map(l => score[l] >= score[1 - l] - SWITCH_COST ? l : 1 - l);
+      score = [0, 1].map(l => score[f[l]] - (f[l] === l ? 0 : SWITCH_COST) + (l ? words[k].p : -words[k].p));
+      from.push(f);
+    }
+    let l = score[1] > score[0] ? 1 : 0;
+    const path = [l];
+    for (let k = from.length - 1; k >= 0; k--) { l = from[k][l]; path.unshift(l); }
+    const out = [];
+    let start = 0;
+    for (let k = 1; k <= words.length; k++) {
+      if (k < words.length && path[k] === path[k - 1]) continue;
+      const end = k < words.length ? words[k].i : sen.length;
+      out.push({ t: sen.slice(start, end), lang: path[k - 1] ? 'en' : 'es' });
+      start = end;
+    }
+    return out;
+  }
+
   // En modo bilingüe, marca como palabra suelta las que suenan claramente al otro idioma
   // (ignora lo que ya está marcado: glosario, {llaves} y [es]/[en])
   function autoMark(sen, lang) {
@@ -1538,6 +1598,7 @@
     const bi = mode === 'bi' && !fluid, g = bi ? readGlossary() : null;
     if (fluid) raw = raw.replace(/\[(?:en|es)\]/gi, ' ');
     const parts = raw.split(/\[(en|es)\]/i), chunks = [], langs = [];
+    const main = bi ? mainLang(raw) : 'es';
     let forced = null, prev = mode === 'es' ? 'es' : 'en';
     for (let k = 0; k < parts.length; k++) {
       if (k % 2 === 1) { forced = parts[k].toLowerCase(); continue; }
@@ -1555,22 +1616,27 @@
       for (let sen of sentences) {
         const plain = sen.replace(/[\uE000-\uE003]/g, '');
         const own = sen.replace(/\uE000[^\uE001]*\uE001/g, ' ').replace(/[\uE000-\uE003]/g, '');
-        const lang = bi ? (forced || detectLang(own, prev)) : fluid ? detectLang(own, prev) : mode;
-        prev = lang;
-        if (fluid) {            // se unen frases de ambos idiomas en un mismo bloque
-          const part = plain, tail = runs[runs.length - 1];     // la voz dice % y & en su idioma
-          if (tail && (tail.t + part).length <= 260) tail.t += part; else runs.push({ t: part, lang });
-          continue;
+        if (!bi) {
+          const lang = fluid ? detectLang(own, prev) : mode;
+          prev = lang;
+          if (fluid) {            // se unen frases de ambos idiomas en un mismo bloque
+            const part = plain, tail = runs[runs.length - 1];     // la voz dice % y & en su idioma
+            if (tail && (tail.t + part).length <= 260) tail.t += part; else runs.push({ t: part, lang });
+            continue;
+          }
+          pushRun(plain, lang); continue;
         }
-        if (!bi) { pushRun(plain, lang); continue; }
-        sen = autoMark(sen, lang);
-        let last = 0, m; const re = /([\uE000\uE002\uE003])([^\uE001]*)\uE001/g;
-        while ((m = re.exec(sen))) {
-          if (m.index > last) pushRun(sen.slice(last, m.index), lang);
-          pushRun(m[2], m[1] === S_EN ? 'en' : m[1] === S_ES ? 'es' : (lang === 'en' ? 'es' : 'en'));
-          last = re.lastIndex;
+        const segments = forced ? [{ t: sen, lang: forced }] : splitByLang(sen, main);
+        for (const seg of segments) {
+          const part = autoMark(seg.t, seg.lang), lang = seg.lang;
+          let last = 0, m; const re = /([\uE000\uE002\uE003])([^\uE001]*)\uE001/g;
+          while ((m = re.exec(part))) {
+            if (m.index > last) pushRun(part.slice(last, m.index), lang);
+            pushRun(m[2], m[1] === S_EN ? 'en' : m[1] === S_ES ? 'es' : (lang === 'en' ? 'es' : 'en'));
+            last = re.lastIndex;
+          }
+          if (last < part.length) pushRun(part.slice(last), lang);
         }
-        if (last < sen.length) pushRun(sen.slice(last), lang);
       }
       runs.forEach(r => { chunks.push(fluid ? r.t.trim() : localize(r.t.trim(), r.lang)); langs.push(r.lang); });
     }
