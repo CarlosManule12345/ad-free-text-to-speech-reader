@@ -1211,6 +1211,10 @@
     }
     return null;
   }
+  // Género de las voces Piper (su nombre no lo dice)
+  const PIPER_F = /^(claude|daniela|lessac|amy|kathleen|kristin|hfc_female|ljspeech|alba|cori|jenny_dioco|southern_english_female)$/;
+  const PIPER_M = /^(ald|davefx|carlfm|ryan|joe|hfc_male|john|norman|kusal|danny|bryce|alan|northern_english_male|reza_ibrahim)$/;
+  const piperGender = v => PIPER_F.test(v.name) ? 'f' : PIPER_M.test(v.name) ? 'm' : null;
   const isNat = v => /natural|online|neural/i.test(v.name);
   const isMulti = v => /multilingual/i.test(v.name);
   const sysOf = l => sysVoices.filter(v => new RegExp('^' + l + '([-_]|$)', 'i').test(v.lang));
@@ -1292,8 +1296,12 @@
       const mine = l => famOf(l).filter(v => have.has(v.key));
       const es = mine('es'), en = mine('en');
       const short = v => { const o = nOpt(v)[1].split(' · '); return o[0].replace('✓ ', '') + (o[1] ? ' (' + o[1] + ')' : ''); };
-      if (es.length && en.length) return es.flatMap(a => en.map(b => ['mix:' + a.key + '|' + b.key, `✓ ${short(a)} + ${short(b)}`]));
-      return [...es, ...en].map(nOpt);
+      // Solo femenina + femenina o masculina + masculina
+      const pairs = es.flatMap(a => en.filter(b => piperGender(a) && piperGender(a) === piperGender(b))
+        .map(b => ({ a, b, o: ['mix:' + a.key + '|' + b.key, `✓ ${short(a)} + ${short(b)}`] })));
+      // Las que no tienen pareja de su mismo género salen sueltas, para que sigan disponibles
+      const paired = new Set(pairs.flatMap(p => [p.a.key, p.b.key]));
+      return [...pairs.map(p => p.o), ...[...es, ...en].filter(v => !paired.has(v.key)).map(nOpt)];
     };
     const sOpt = v => ['s:' + v.name, `${v.name.replace(/Microsoft |Online \(Natural\) - /g, '')} (${v.lang})`];
 
@@ -1401,9 +1409,24 @@
   const EN_W = new Set('the of and to in is are was were that this with for on as it be by at from or an have has had not but they you we he she his her their our which will would can could there what when who how if so do does did been more than also into about hello thanks hi'.split(' '));
   const ES_W = new Set('el la los las de del y en que es son fue fueron un una unos unas con por para se su sus al lo como pero más muy sí también este esta esto estos estas ese esa hay ser está están tiene tienen cuando donde quien qué cómo porque si ya o le les mi tu nos hola gracias buenos buenas adiós'.split(' '));
 
+  // Palabras frecuentes adicionales (se omiten las que se escriben igual en ambos idiomas)
+  ('my your its am im get got make made go going see know think want need like love good great best new first last time day work job ' +
+   'friend lives live here very just now then too some any all one two our them these those over after before because people way ' +
+   'thing check read reading listen please yes well let us say said look find give take use using help world life').split(' ').forEach(w => EN_W.add(w));
+  ('sube escucha lee leer abre pega escribe elige presiona dale prueba tengo tiene quiero puedo puedes hacer hago voy va vamos ' +
+   'mi muy bueno buena bien mal ahora hoy ayer mañana aquí allí todo toda todos nada algo otro otra cada entre sobre desde hasta ' +
+   'también así solo mismo vez día trabajo tarea clase texto voz palabra frase viernes lunes sábado domingo nuevo nueva mucho poco ' +
+   'eres soy somos están estoy era fui sea será fuera donde mientras antes después porque aunque gratis favor').split(' ').forEach(w => ES_W.add(w));
+  // Anglicismos comunes: se pronuncian en inglés, pero no cambian el idioma de una frase en español
+  const LOAN = new Set(('play team user users reader free paper papers machine learning meeting feedback email online offline software ' +
+   'hardware app apps link links post posts blog chat click web site smartphone streaming podcast marketing coaching mindfulness ' +
+   'burnout deadline freelance startup newsletter influencer followers like likes reel reels story stories research design ' +
+   'designer insight insights survey test testing data dataset performance gaming mouse laptop tablet wifi bluetooth password ' +
+   'login download upload update backup cloud browser store shop crush hobby show ticket fitness gym running look outfit').split(' '));
+
   /* Reglas sin diccionario. Cada palabra recibe una puntuación:
      > 0 suena a inglés, < 0 suena a español, 0 no dice nada. */
-  const EN_EXC  = new Set('kilo kilos karate kiwi kiwis kayak kimono kiosco kiosko kebab koala web webs wolframio'.split(' '));
+  const EN_EXC  = new Set('ko kilo kilos karate kiwi kiwis kayak kimono kiosco kiosko kebab koala web webs wolframio'.split(' '));
   const ES_ED_EXC = new Set('red pared paredes usted sed ved merced'.split(' '));   // -ed que sí es español
   // Trigramas de caracteres muy frecuentes en cada idioma y poco en el otro (tabla pequeña)
   const EN_TRI = new Set('the tha ght ood ull ndy ock ook ith hat'.split(' '));
@@ -1449,6 +1472,7 @@
     while ((m = re.exec(s))) {
       const raw = m[0], w = raw.toLowerCase();
       const inEn = EN_W.has(w), inEs = ES_W.has(w);
+      if (!inEn && !inEs && LOAN.has(w)) continue;
       if (inEn) en++;
       if (inEs) es++;
       if (inEn || inEs) continue;
@@ -1460,7 +1484,9 @@
         if (before && !/[.!?…¿¡]/.test(before)) en += 0.5;
       }
     }
-    es += 2 * (s.match(/[áéíóúñü¿¡]/gi) || []).length;
+    // Los acentos de un nombre propio a mitad de frase (Sofía, José) no cambian el idioma de la frase
+    const noNames = s.replace(/(?<=[\p{L}\p{N},;] )\p{Lu}[\p{L}']*/gu, ' ');
+    es += 2 * (noNames.match(/[áéíóúñü¿¡]/gi) || []).length;
     return es === en ? prev : es > en ? 'es' : 'en';   // sin pistas: se mantiene el idioma anterior
   }
 
@@ -1469,9 +1495,10 @@
   function autoMark(sen, lang) {
     return sen.split(/(\uE000[^\uE001]*\uE001|\uE002[^\uE001]*\uE001|\uE003[^\uE001]*\uE001)/).map((p, i) => i % 2 ? p : p.replace(/[\p{L}']+/gu, w => {
       const l = w.toLowerCase();
+      if (lang === 'es' && LOAN.has(l) && !ES_W.has(l)) return S_EN + w + S_END;
       if (EN_W.has(l) || ES_W.has(l)) return w;
       const sc = wordScore(w);
-      if (lang === 'es' && sc >= AUTO_EN && !/[áéíóúñ]/i.test(w)) return S_EN + w + S_END;
+      if (lang === 'es' && sc >= AUTO_EN && !/[áéíóúñ]/i.test(w) && !/^\p{Lu}{2,5}$/u.test(w)) return S_EN + w + S_END;
       if (lang === 'en' && sc <= AUTO_ES) return S_ES + w + S_END;
       return w;
     })).join('');
