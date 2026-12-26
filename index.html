@@ -812,6 +812,7 @@
     'voice.none': ["Sin voces disponibles para este modo", "No voices available for this mode"],
     'voice.g.multi': ["Multilingües · misma voz en ambos idiomas", "Multilingual · same voice in both languages"],
     'voice.g.two': ["Dos voces (suenan distinto)", "Two voices (they sound different)"],
+    'voice.g.mine': ["Mis voces descargadas (español + inglés)", "My downloaded voices (Spanish + English)"],
     'voice.pair.neural': ["Neuronal Piper · una voz por idioma", "Neural Piper · one voice per language"],
     'voice.pair.system': ["Sistema · una voz por idioma", "System · one voice per language"],
     'voice.g.piper': ["Neurales · Piper (local)", "Neural · Piper (local)"],
@@ -1286,6 +1287,14 @@
       const name = v.name ? v.name.charAt(0).toUpperCase() + v.name.slice(1) : nice(v.key);
       return ['n:' + v.key, `${have.has(v.key) ? '✓ ' : ''}${name} · ${country} · ${v.quality || ''}`.replace(/ · $/, '')];
     };
+    // Bilingüe: cada combinación de voces descargadas; si solo hay de un idioma, una por una
+    const myVoices = () => {
+      const mine = l => famOf(l).filter(v => have.has(v.key));
+      const es = mine('es'), en = mine('en');
+      const short = v => { const o = nOpt(v)[1].split(' · '); return o[0].replace('✓ ', '') + (o[1] ? ' (' + o[1] + ')' : ''); };
+      if (es.length && en.length) return es.flatMap(a => en.map(b => ['mix:' + a.key + '|' + b.key, `✓ ${short(a)} + ${short(b)}`]));
+      return [...es, ...en].map(nOpt);
+    };
     const sOpt = v => ['s:' + v.name, `${v.name.replace(/Microsoft |Online \(Natural\) - /g, '')} (${v.lang})`];
 
     if (mode === 'bi') {
@@ -1294,10 +1303,11 @@
       if (neural && neuralPair()) pairs.push(['pair:neural', t('voice.pair.neural')]);
       if (sysOf('en').length && sysOf('es').length) pairs.push(['pair:system', t('voice.pair.system')]);
       group(t('voice.g.two'), pairs);
+      group(t('voice.g.mine'), myVoices());
     } else {
       const bylang = sysOf(mode);
       const nat = [...new Set([...bylang.filter(isNat), ...sysVoices.filter(isMulti)])];
-      group(t('voice.g.piper'), famOf(mode).map(nOpt));
+      group(t('voice.g.piper'), [...famOf(mode)].sort((a, b) => have.has(b.key) - have.has(a.key)).map(nOpt));
       group(t('voice.g.edge'), nat.map(sOpt));
       group(t(mode === 'es' ? 'voice.g.sys.es' : 'voice.g.sys.en'), bylang.filter(v => !nat.includes(v)).map(sOpt));
     }
@@ -1340,7 +1350,7 @@
   }
   const updateTag = () => {
     const v = el.voice.value;
-    el.tag.textContent = v.startsWith('pair:') ? t('tag.two') : v.startsWith('n:') ? t('tag.neural') : v.startsWith('s:') ? t(/multilingual/i.test(v) ? 'tag.multi' : 'tag.sys') : '';
+    el.tag.textContent = v.startsWith('pair:') || v.startsWith('mix:') ? t('tag.two') : v.startsWith('n:') ? t('tag.neural') : v.startsWith('s:') ? t(/multilingual/i.test(v) ? 'tag.multi' : 'tag.sys') : '';
   };
   el.voice.addEventListener('change', () => { userPicked = true; warmOff = false; updateTag(); scheduleWarm(); });
 
@@ -1348,6 +1358,7 @@
   function resolveVoices(sel) {
     if (sel === 'pair:neural') return neuralPair();
     if (sel === 'pair:system') return systemPair();
+    if (sel.startsWith('mix:')) { const [es, en] = sel.slice(4).split('|'); return { es: { engine: 'neural', id: es }, en: { engine: 'neural', id: en } }; }
     if (sel.startsWith('n:')) { const r = { engine: 'neural', id: sel.slice(2) }; return { en: r, es: r }; }
     if (sel.startsWith('s:')) {
       const v = sysVoices.find(x => 's:' + x.name === sel);
