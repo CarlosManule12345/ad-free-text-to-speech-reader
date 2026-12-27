@@ -357,6 +357,16 @@
     .fs-bar .btn { min-height: 44px; padding: 8px; }
   }
 
+  /* Resaltado por frase (voz del teléfono en Android) */
+  .now.by-phrase .w.cur { border-radius: 0; box-shadow: .16em 0 0 var(--gold), -.16em 0 0 var(--gold); }
+  body.eco .now.by-phrase .w.cur { box-shadow: .16em 0 0 var(--gold), -.16em 0 0 var(--gold) !important; }
+  .hl-set { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); }
+  .hl-set[hidden] { display: none; }
+  .hl-set small { display: block; font-size: 11px; color: var(--muted); margin: -6px 0 10px; font-weight: 300; line-height: 1.5; }
+  /* Pantalla completa: un toque desvanece los controles, otro los devuelve */
+  .stage.fs :is(.fs-btn, .fs-size, .scrub, .meta, .fs-bar) { transition: opacity .35s ease, visibility .35s ease; }
+  .stage.fs.bare :is(.fs-btn, .fs-size, .scrub, .meta, .fs-bar) { opacity: 0; visibility: hidden; }
+
   /* ---------- Celular ---------- */
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body { min-height: 100vh; min-height: 100dvh; padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
@@ -531,6 +541,14 @@
       <div class="seg seg-2" id="bgSeg" role="radiogroup" aria-label="Seguir leyendo al salir de la app" data-i18n-attr="aria-label:bg.title">
         <button type="button" role="radio" aria-checked="false" data-bg="1" data-i18n="bg.yes">Sí</button>
         <button type="button" role="radio" aria-checked="false" data-bg="0" data-i18n="bg.no">No</button>
+      </div>
+    </div>
+    <div class="hl-set" id="hlSet" hidden>
+      <label data-i18n="hl.title">Resaltado del texto</label>
+      <small data-i18n="hl.hint">Con la voz del teléfono. Por frase va a tiempo con la voz; palabra por palabra es aproximado.</small>
+      <div class="seg seg-2" id="hlSeg" role="radiogroup" aria-label="Resaltado del texto" data-i18n-attr="aria-label:hl.title">
+        <button type="button" role="radio" aria-checked="true" data-hl="phrase" data-i18n="hl.phrase">Por frase</button>
+        <button type="button" role="radio" aria-checked="false" data-hl="word" data-i18n="hl.word">Palabra por palabra</button>
       </div>
     </div>
     <div class="cookie-set" id="cookieSet">
@@ -822,6 +840,10 @@
     'read.label': ["Idioma de lectura", "Reading language"],
     'mode.bi': ["Bilingüe", "Bilingual"],
     'voice.label': ["Voz", "Voice"],
+    'hl.title': ["Resaltado del texto", "Text highlighting"],
+    'hl.hint': ["Con la voz del teléfono. Por frase va a tiempo con la voz; palabra por palabra es aproximado.", "With your phone's voice. By phrase stays in time with the voice; word by word is approximate."],
+    'hl.phrase': ["Por frase", "By phrase"],
+    'hl.word': ["Palabra por palabra", "Word by word"],
     'bg.title': ["Seguir leyendo al salir de la app", "Keep reading when I leave the app"],
     'bg.hint': ["La lectura sigue sonando si cambias de app o bloqueas el teléfono.", "Reading keeps playing if you switch apps or lock your phone."],
     'bg.yes': ["Sí", "Yes"],
@@ -2601,11 +2623,33 @@
     });
   }
 
+  // Android no avisa en qué palabra va la voz del teléfono: por defecto se resalta la frase completa,
+  // y cada frase se le pide a la voz por separado para que el cambio coincida con su aviso de inicio.
+  const HL_KEY = 'lector-resaltado';
+  let hlPref = 'phrase'; try { if (localStorage.getItem(HL_KEY) === 'word') hlPref = 'word'; } catch (e) {}
+  const byPhrase = () => isAndroid && engine === 'system' && hlPref === 'phrase';
+  // Rangos [primera, última+1] de palabras: corta en punto, y en coma o dos puntos si ya van 3 palabras
+  function phraseRanges(list) {
+    const out = []; let a = 0;
+    list.forEach((w, j) => {
+      const end = /[.!?…]["'”’»)\]]*$/.test(w), soft = /[,;:]["'”’»)\]]*$/.test(w);
+      if (end || (soft && j - a >= 2) || j === list.length - 1) { out.push([a, j + 1]); a = j + 1; }
+    });
+    return out;
+  }
   function focusWord(i, force) {
     if (scrubbing && !force) return;           // mientras se arrastra la barra, manda el dedo/cursor
-    if (i === curIdx || !words.length) return;
+    if (!words.length) return;
+    let last = i;
+    const phrase = byPhrase();
+    if (phrase && i < words.length) {
+      const r = phraseRanges(words.map(w => w.el.textContent)).find(r => i < r[1]);
+      i = r[0]; last = r[1] - 1;
+    }
+    if (i === curIdx) return;
     curIdx = i;
-    words.forEach((w, j) => { w.el.className = 'w' + (j < i ? ' done' : j === i ? ' cur' : ''); });
+    el.now.classList.toggle('by-phrase', phrase);
+    words.forEach((w, j) => { w.el.className = 'w' + (j < i ? ' done' : j <= last ? ' cur' : ''); });
     const p = plan[shownChunk];
     if (engine === 'system' && !scrubbing && p) paint(shownChunk, i > 0 ? p.cum[Math.min(i, p.cum.length) - 1] / p.total : 0);
   }
@@ -2779,7 +2823,38 @@
   }
 
   // Lee `text` desde la posición `offset`. Resuelve 'ended', 'paused' o 'stopped'.
+  let phraseUtter = null;                      // se conserva la referencia para que Chrome no pierda sus avisos
+  function speakPhrases(text, ref, my, offset) {
+    return new Promise(resolve => {
+      const tokens = [...text.matchAll(/\S+/g)];
+      const list = phraseRanges(tokens.map(m => m[0])).map(([a, b]) => ({ start: tokens[a].index, end: tokens[b - 1].index + tokens[b - 1][0].length }));
+      let n = list.findIndex(p => offset < p.end); if (n < 0) n = 0;
+      const next = () => {
+        if (my !== token) return resolve('stopped');
+        if (seekReq) return resolve('seek');
+        if (pausing) return resolve('paused');
+        if (n >= list.length) { focusWord(words.length); return resolve('ended'); }
+        const p = list[n], u = phraseUtter = new SpeechSynthesisUtterance(text.slice(p.start, p.end));
+        if (ref) { u.voice = ref.voice; u.lang = ref.lang; }
+        u.rate = parseFloat(el.rate.value);
+        let over = false, watchdog = 0;
+        const end = failed => {
+          if (over) return; over = true; clearTimeout(watchdog);
+          if (failed && my === token && !seekReq && !pausing) return resolve('failed');
+          n++; next();
+        };
+        u.onstart = () => { clearTimeout(watchdog); if (my === token && !seekReq) focusChar(p.start); };
+        u.onend = () => end(false);
+        u.onerror = e => end(/network|synthesis|unavailable/.test(e?.error));
+        if (ref && !ref.voice.localService) watchdog = setTimeout(() => { end(true); synth.cancel(); }, 6000);
+        synth.speak(u);
+      };
+      next();
+    });
+  }
+
   function speakSystem(text, ref, my, offset = 0) {
+    if (byPhrase()) return speakPhrases(text, ref, my, offset);
     return new Promise(resolve => {
       const u = new SpeechSynthesisUtterance(text.slice(offset));
       if (ref) { u.voice = ref.voice; u.lang = ref.lang; }
@@ -3081,6 +3156,10 @@
       let i = shownChunk;
       const k = Math.min(Math.max(curIdx, 0), words.length - 1);
       let pos = words[k].start + (sec < 0 ? -chars : chars);
+      if (byPhrase() && sec > 0) {
+        const r = phraseRanges(words.map(w => w.el.textContent)).find(r => k < r[1]);
+        pos = Math.max(pos, r[1] < words.length ? words[r[1]].start : curChunks[i].length);
+      }
       if (sec < 0) {
         while (pos < 0 && i > 0) { i--; pos += curChunks[i].length; }
         pos = Math.max(0, pos);
@@ -3128,6 +3207,20 @@
   const setBg = v => { bgPref = v; try { localStorage.setItem(BG_KEY, v); } catch (e) {} paintBg(); bgSync(playing); };
   paintBg();
   bgSeg.addEventListener('click', e => { const b = e.target.closest('button[data-bg]'); if (b) setBg(b.dataset.bg); });
+  const hlSeg = $('hlSeg');
+  const paintHl = () => hlSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.hl === hlPref)));
+  $('hlSet').hidden = !isAndroid; paintHl();
+  hlSeg.addEventListener('click', e => {
+    const b = e.target.closest('button[data-hl]');
+    if (!b || b.dataset.hl === hlPref) return;
+    hlPref = b.dataset.hl; try { localStorage.setItem(HL_KEY, hlPref); } catch (e) {}
+    paintHl();
+    // Si está leyendo, se retoma desde donde va con el modo nuevo
+    if (playing && engine === 'system' && shownChunk >= 0 && words.length) {
+      const k = Math.min(Math.max(curIdx, 0), words.length - 1);
+      curIdx = -1; seekSystem(shownChunk, words[k].start);
+    }
+  });
   function askBg(then) {
     const done = v => { bgModal.close(); if (v) setBg(v); then(); };
     $('bgYes').onclick = () => done('1');
@@ -3233,7 +3326,7 @@
     function hide() {
       if (!open) return;
       open = false; native = false;
-      el.stage.classList.remove('fs'); document.body.classList.remove('fs-on');
+      el.stage.classList.remove('fs', 'bare'); document.body.classList.remove('fs-on');
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       if (lock) { lock.release().catch(() => {}); lock = null; }
       paint();
@@ -3242,6 +3335,13 @@
     const close = () => { const pushed = history.state && history.state.fs; hide(); if (pushed) history.back(); };
 
     btn.addEventListener('click', () => open ? close() : show());
+    // Tocar una palabra mientras se lee sigue saltando a ella; tocar fuera de las palabras oculta o muestra
+    el.stage.addEventListener('click', e => {
+      const path = e.composedPath();
+      if (!open || path.some(n => n.tagName === 'BUTTON' || n.id === 'scrub')) return;
+      if (e.target.classList.contains('w') && el.now.classList.contains('seekable')) return;
+      el.stage.classList.toggle('bare');
+    });
     play.addEventListener('click', () => el.play.click());
     back.addEventListener('click', () => el.back.click());
     fwd.addEventListener('click', () => el.fwd.click());
