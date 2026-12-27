@@ -120,7 +120,14 @@
   .now { min-height: 110px; margin: 14px 0 20px; text-align: center; font-family: var(--serif); font-weight: 300; font-size: clamp(19px, 3.2vw, 25px); line-height: 1.8; color: var(--muted); font-style: italic; }
   .now .w { color: var(--muted); font-style: normal; }
   .now .w.done { color: var(--text); }
-  .now .w.cur { color: #1b1407; background: var(--gold); border-radius: .3em; box-shadow: 0 0 0 .14em var(--gold), 0 0 26px rgba(233,201,138,.5); }
+  .now .w.cur { color: #1b1407; }
+  .now .w { transition: color .2s ease; }
+  /* Resaltado: una sola pieza redondeada por renglón, detrás del texto, que se desliza de una selección a otra */
+  .now { position: relative; z-index: 0; }
+  .now .hl { position: absolute; left: 0; top: 0; z-index: -1; border-radius: .45em; background: var(--gold); box-shadow: 0 0 26px rgba(233,201,138,.5); pointer-events: none; opacity: 0;
+    transition: transform .3s cubic-bezier(.4, 0, .2, 1), width .3s cubic-bezier(.4, 0, .2, 1), height .3s cubic-bezier(.4, 0, .2, 1), opacity .25s ease; }
+  body.eco .now .hl { box-shadow: none; }
+  @media (prefers-reduced-motion: reduce) { .now .hl, .now .w { transition: none; } }
   .stage.live .now { color: var(--text); }
   .progress { height: 3px; border-radius: 99px; background: rgba(var(--ink),.08); overflow: hidden; }
   .progress i { display: block; height: 100%; width: var(--p, 0%); border-radius: 99px; background: linear-gradient(90deg, var(--violet), var(--cyan), var(--gold)); }
@@ -244,7 +251,6 @@
   body.eco, body.eco *, body.eco *::before, body.eco *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; filter: none !important; }
   body.eco .glass { background: var(--solid); box-shadow: none !important; }
   body.eco .btn-main, body.eco .btn-main.playing, body.eco .stage.live .meta .status::before { box-shadow: none !important; }
-  body.eco .now .w.cur { box-shadow: 0 0 0 .14em var(--gold) !important; }
   body.eco input[type=range]::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--gold) !important; }
 
 
@@ -343,7 +349,7 @@
   html.is-phone .stage.fs { position: fixed; inset: 0; z-index: 100; margin: 0; border: 0; border-radius: 0; background: var(--bg); display: flex; flex-direction: column; overscroll-behavior: contain;
     padding: calc(64px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(20px + env(safe-area-inset-left, 0px)); }
   .stage.fs .fs-btn { top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); }
-  .stage.fs .now { flex: 0 1 auto; min-height: 0; margin: auto 0; padding: 8px 6px; overflow-y: auto; overscroll-behavior: contain; font-size: calc(clamp(26px, 7.4vw, 40px) * var(--fs-scale, 1)); line-height: 1.85; overflow-wrap: anywhere; }
+  .stage.fs .now { flex: 0 1 auto; min-height: 0; margin: auto 0; padding: 8px 10px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; font-size: calc(clamp(26px, 7.4vw, 40px) * var(--fs-scale, 1)); line-height: 1.85; overflow-wrap: anywhere; }
   .stage.fs .scrub { flex: none; margin: 4px 0; }
   .stage.fs .meta { flex: none; }
   .stage.fs .fs-bar { display: flex; flex: none; gap: 10px; margin-top: 14px; }
@@ -358,8 +364,6 @@
   }
 
   /* Resaltado por frase (voz del teléfono en Android) */
-  .now.by-phrase .w.cur { border-radius: 0; box-shadow: .16em 0 0 var(--gold), -.16em 0 0 var(--gold); }
-  body.eco .now.by-phrase .w.cur { box-shadow: .16em 0 0 var(--gold), -.16em 0 0 var(--gold) !important; }
   .hl-set { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); }
   .hl-set[hidden] { display: none; }
   .hl-set small { display: block; font-size: 11px; color: var(--muted); margin: -6px 0 10px; font-weight: 300; line-height: 1.5; }
@@ -3177,6 +3181,35 @@
     const k = words.findIndex(w => w.el === span);
     if (k >= 0) seekToWord(k);
   });
+  // Dibuja el resaltado según las palabras marcadas, venga de donde venga la marca (voz, salto o barra)
+  (() => {
+    let frame = 0;
+    function draw() {
+      frame = 0;
+      const lines = [];
+      el.now.querySelectorAll('.w.cur').forEach(w => {
+        const x = w.offsetLeft, y = w.offsetTop, line = lines.find(l => Math.abs(l.y - y) < w.offsetHeight / 2);
+        if (line) line.r = Math.max(line.r, x + w.offsetWidth);
+        else lines.push({ x, y, r: x + w.offsetWidth, h: w.offsetHeight });
+      });
+      const boxes = [...el.now.querySelectorAll('.hl')], pad = parseFloat(getComputedStyle(el.now).fontSize) * .16;
+      lines.forEach((l, i) => {
+        let b = boxes[i];
+        if (!b) { b = document.createElement('i'); b.className = 'hl'; b.setAttribute('aria-hidden', 'true'); el.now.appendChild(b); }
+        // Un renglón nuevo aparece en su sitio; uno que ya estaba se desliza
+        if (!b.style.width) b.style.transitionProperty = 'opacity';
+        b.style.transform = `translate(${l.x - pad}px, ${l.y}px)`;
+        b.style.width = l.r - l.x + pad * 2 + 'px'; b.style.height = l.h + 'px';
+        void b.offsetWidth; b.style.transitionProperty = ''; b.style.opacity = '1';
+      });
+      boxes.slice(lines.length).forEach(b => { b.style.opacity = '0'; });
+    }
+    const later = () => { if (!frame) frame = requestAnimationFrame(draw); };
+    new MutationObserver(later).observe(el.now, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    if (window.ResizeObserver) new ResizeObserver(later).observe(el.now);
+    document.fonts?.ready.then(later);
+  })();
+
   el.back.addEventListener('click', e => { stepSeconds(-5); e.currentTarget.blur(); });
   el.fwd.addEventListener('click', e => { stepSeconds(5); e.currentTarget.blur(); });
 
