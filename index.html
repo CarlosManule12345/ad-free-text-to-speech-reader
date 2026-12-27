@@ -329,6 +329,30 @@
   @keyframes fadeOut { to { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .share-modal[open], .share-modal[open]::backdrop, .share-modal[open] .share-body > *, .share-modal[open] img, .share-modal.closing, .share-modal.closing::backdrop { animation: none !important; } }
 
+  /* ---------- Celular: visor en pantalla completa ---------- */
+  .fs-btn, .fs-bar { display: none; }
+  .is-phone .stage { padding-top: 48px; }
+  .is-phone .fs-btn { display: inline-flex; position: absolute; top: 8px; right: 8px; z-index: 2; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid var(--border); background: var(--float); color: var(--muted); cursor: pointer; }
+  .fs-btn:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+  body.fs-on { overflow: hidden; }
+  body.fs-on .app { z-index: 100; }
+  html.is-phone .stage.fs { position: fixed; inset: 0; z-index: 100; margin: 0; border: 0; border-radius: 0; background: var(--bg); display: flex; flex-direction: column; overscroll-behavior: contain;
+    padding: calc(64px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(20px + env(safe-area-inset-left, 0px)); }
+  .stage.fs .fs-btn { top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); }
+  .stage.fs .now { flex: 0 1 auto; min-height: 0; margin: auto 0; padding: 8px 6px; overflow-y: auto; overscroll-behavior: contain; font-size: clamp(26px, 7.4vw, 40px); line-height: 1.85; }
+  .stage.fs .scrub { flex: none; margin: 4px 0; }
+  .stage.fs .meta { flex: none; }
+  .stage.fs .fs-bar { display: flex; flex: none; gap: 10px; margin-top: 14px; }
+  .fs-bar .btn { min-height: 56px; padding: 12px 10px; }
+  .fs-bar .btn-main { flex: 1; }
+  .fs-bar .btn:disabled { opacity: .4; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    html.is-phone .stage.fs { padding-top: 14px; }
+    .stage.fs .now { margin-right: 44px; margin-left: 44px; font-size: 24px; line-height: 1.7; }
+    .stage.fs .fs-bar { margin-top: 6px; }
+    .fs-bar .btn { min-height: 44px; padding: 8px; }
+  }
+
   /* ---------- Celular ---------- */
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body { min-height: 100vh; min-height: 100dvh; padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
@@ -627,12 +651,20 @@
   </section>
 
   <section class="glass stage" id="stage">
+    <button type="button" class="fs-btn" id="fsBtn" aria-pressed="false">
+      <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="fsIcon" d="M6 2H2v4M10 2h4v4M14 10v4h-4M2 10v4h4"/></svg>
+    </button>
     <div class="now" id="now" data-clarity-mask="True">Tu texto aparecerá aquí mientras se lee.</div>
     <div class="scrub" id="scrub" role="slider" aria-label="Posición de lectura" data-i18n-attr="aria-label:scrub" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <div class="progress"><i id="bar"></i></div>
       <b class="thumb"></b>
     </div>
     <div class="meta"><span class="status" id="statusText">En espera</span><span id="chunkInfo"></span></div>
+    <div class="fs-bar" id="fsBar">
+      <button type="button" class="btn btn-ghost" id="fsBack" disabled></button>
+      <button type="button" class="btn btn-main" id="fsPlay"></button>
+      <button type="button" class="btn btn-ghost" id="fsFwd" disabled></button>
+    </div>
   </section>
 
   <div class="actions">
@@ -790,6 +822,8 @@
     'bg.q.body': ["Si cambias de app o bloqueas el teléfono, la lectura puede seguir sonando. Lo puedes cambiar cuando quieras en Ajustes.", "If you switch apps or lock your phone, the reading can keep playing. You can change this any time in Settings."],
     'rate.label': ["Velocidad", "Speed"],
     'scrub': ["Posición de lectura", "Reading position"],
+    'fs.open': ["Ver en pantalla completa", "View full screen"],
+    'fs.close': ["Salir de pantalla completa", "Exit full screen"],
     'btn.play': ["Reproducir", "Play"],
     'btn.stop': ["Detener", "Stop"],
     'btn.pause': ["Pausar", "Pause"],
@@ -3128,6 +3162,75 @@
     if (document.hidden) { if (!bgOn() && !paused) togglePause(); }
     else if (bgOn() && engine !== 'neural' && synth && synth.paused) synth.resume();
   });
+  // Celular: visor en pantalla completa. Los controles de abajo accionan los botones de siempre.
+  (() => {
+    if (!isPhone) return;
+    const btn = $('fsBtn'), bar = $('fsBar'), play = $('fsPlay'), back = $('fsBack'), fwd = $('fsFwd');
+    let open = false, native = false, lock = null, scrollAt = 0;
+
+    function paint() {
+      const label = t(open ? 'fs.close' : 'fs.open');
+      btn.setAttribute('aria-label', label); btn.title = label; btn.setAttribute('aria-pressed', String(open));
+      $('fsIcon').setAttribute('d', open ? 'M3 3l10 10M13 3L3 13' : 'M6 2H2v4M10 2h4v4M14 10v4h-4M2 10v4h4');
+      play.innerHTML = el.play.innerHTML.replace(/ id="[^"]*"/g, '');
+      [[back, el.back], [fwd, el.fwd]].forEach(([mine, real]) => {
+        mine.innerHTML = real.innerHTML; mine.disabled = real.disabled; mine.setAttribute('aria-label', real.title);
+      });
+    }
+
+    // Pantalla encendida mientras el visor está en grande (si el navegador lo permite)
+    async function wake() {
+      if (!open || lock || document.hidden || !navigator.wakeLock) return;
+      try {
+        const l = await navigator.wakeLock.request('screen');
+        if (!open || lock) return void l.release();
+        lock = l; l.addEventListener('release', () => { if (lock === l) lock = null; });
+      } catch (e) {}
+    }
+
+    // Si el texto no cabe, la palabra que suena se mantiene a la vista
+    function follow() {
+      const w = open && el.now.querySelector('.w.cur');
+      if (!w) return;
+      const box = el.now.getBoundingClientRect(), r = w.getBoundingClientRect();
+      if (r.top < box.top + 8 || r.bottom > box.bottom - 8)
+        el.now.scrollBy({ top: r.top - box.top - box.height / 3, behavior: 'smooth' });
+    }
+
+    function show() {
+      scrollAt = scrollY; open = true;
+      el.stage.classList.add('fs'); document.body.classList.add('fs-on');
+      history.pushState({ fs: true }, '');
+      const root = document.documentElement;
+      if (root.requestFullscreen) root.requestFullscreen({ navigationUI: 'hide' }).then(() => { native = true; if (!open) document.exitFullscreen(); }).catch(() => {});
+      paint(); wake(); follow();
+    }
+    function hide() {
+      if (!open) return;
+      open = false; native = false;
+      el.stage.classList.remove('fs'); document.body.classList.remove('fs-on');
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      if (lock) { lock.release().catch(() => {}); lock = null; }
+      paint();
+      requestAnimationFrame(() => scrollTo(0, scrollAt));
+    }
+    const close = () => { const pushed = history.state && history.state.fs; hide(); if (pushed) history.back(); };
+
+    btn.addEventListener('click', () => open ? close() : show());
+    play.addEventListener('click', () => el.play.click());
+    back.addEventListener('click', () => el.back.click());
+    fwd.addEventListener('click', () => el.fwd.click());
+    addEventListener('popstate', hide);                       // botón o gesto "atrás"
+    document.addEventListener('fullscreenchange', () => { if (native && !document.fullscreenElement) close(); });
+    document.addEventListener('visibilitychange', wake);
+    document.addEventListener('langchange', paint);
+    const watch = new MutationObserver(paint);
+    watch.observe(el.play, { subtree: true, childList: true, characterData: true, attributes: true });
+    watch.observe(el.back, { attributes: true });
+    new MutationObserver(follow).observe(el.now, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    paint();
+  })();
+
   el.stop.addEventListener('click', stop);
   el.clear.addEventListener('click', () => { if (playing) stop(); el.text.value = ''; el.text.dispatchEvent(new Event('input')); el.text.focus(); });
   // Velocidad en tiempo real. El audio Piper la cambia al instante. Las voces del navegador la fijan
