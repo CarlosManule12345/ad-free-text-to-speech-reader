@@ -279,7 +279,7 @@
 
   /* ===== Celular: sin enlace "Abrir demo", velocidad contraída, segundo plano ===== */
   .share-link { display: none !important; }
-  @media (max-width: 1079px) { .is-phone body { padding-top: 248px; } }
+  @media (max-width: 1079px) { .is-phone body { padding-top: 298px; } }
   .rate-card .rate-toggle { display: none; }
   .is-phone .rate-card > label { cursor: pointer; align-items: center; margin-bottom: 0; }
   .is-phone .rate-card > label::after { content: ""; flex: none; width: 7px; height: 7px; margin-left: 10px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg); transition: transform .2s; }
@@ -457,12 +457,12 @@
   #shareLinkText { overflow: hidden; text-overflow: ellipsis; }
   .top-stack .share-cta { margin-top: 0; padding: 10px 12px; gap: 8px; font-size: 12px; line-height: 1.35; text-align: center; border-radius: 16px; }
   .top-stack .share-cta img { height: 18px; }
-  @media (max-width: 1079px) { body { padding-top: 292px; } }
+  @media (max-width: 1079px) { body { padding-top: 342px; } }
   .ny-btn { border: 0; cursor: pointer; }
   .ny-btn[aria-pressed="true"] { cursor: default; }
   .ny-btn[hidden] { display: none; }
   .ny-btn.ny-fade { opacity: 0; pointer-events: none; transition: opacity 2.5s ease; }
-  @media (max-width: 1079px) { .ny-used body { padding-top: 244px; } .ny-used.is-phone body { padding-top: 200px; } }
+  @media (max-width: 1079px) { .ny-used body { padding-top: 294px; } .ny-used.is-phone body { padding-top: 250px; } }
   /* Sin desenfoque en las tarjetas: al hacer scroll dejaba un recuadro sin pintar */
   .glass, .btn-ghost { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   .ny-glow { animation: nyGlow 1.6s ease; }
@@ -475,9 +475,31 @@
   .editor .limit-full { font-size: 12.5px; color: var(--text); font-weight: 400; background: rgba(232,189,104,.18); border-top: 1px solid var(--gold); border-radius: 0 0 var(--radius) var(--radius); padding-top: 14px; }
   .limit-full a { color: var(--accent-text); font-weight: 600; }
   .editor .limit-note[hidden] { display: none; }
-  .pdf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 24px; border-top: 1px solid var(--border); }
-  .pdf-row .pdf-btn { min-height: 40px; margin: 0; }
-  .pdf-hint { font-size: 11.5px; color: var(--muted); font-weight: 300; }
+  .pdf-note .pdf-restart { display: inline-block; margin-left: 6px; padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+  /* Librería a pantalla completa */
+  .library { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--text); overflow-y: auto; overscroll-behavior: contain; font-family: var(--sans); }
+  @media (min-width: 1080px) and (max-width: 1379px) { header { margin-bottom: 72px; } .ny-used header { margin-bottom: 0; } }
+  .lib-wrap { max-width: 760px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(40px + env(safe-area-inset-bottom, 0px)); }
+  .lib-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+  .lib-head h2 { margin: 0; font-size: 20px; font-weight: 500; }
+  .lib-pill { min-height: 44px; padding: 8px 16px; border-radius: 99px; border: 1px solid var(--border); background: var(--float); color: var(--text); font: 400 13px var(--sans); cursor: pointer; }
+  .lib-note { margin: 4px 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .lib-status { margin: 10px 0; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--gold); font-size: 13px; }
+  .lib-empty { text-align: center; padding: 14vh 10px 0; }
+  .lib-empty svg { width: 64px; height: 64px; color: var(--muted); }
+  .lib-empty .lib-pill { margin: 14px 0; border-color: var(--gold); }
+  .shelf { display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 22px; margin-top: 16px; }
+  @media (max-width: 420px) { .shelf { grid-template-columns: repeat(3, 1fr); } }
+  .slot { display: flex; flex-direction: column; justify-content: flex-start; min-width: 0; }
+  .slot-top { padding: 0 8px; border-bottom: 7px solid rgba(232,189,104,.6); }
+  .cover { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 2 / 3; padding: 0; overflow: hidden; border-radius: 4px 8px 0 0; border: 1px solid var(--border); background: var(--solid); color: var(--muted); font: 400 11px var(--sans); cursor: pointer; }
+  .cover img { width: 100%; height: 100%; object-fit: cover; object-position: top; background: #fff; }
+  .cover.free { border-style: dashed; font-size: 26px; }
+  .cover.locked { opacity: .45; }
+  .cover:focus-visible, .lib-pill:focus-visible, .lib-del:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+  .book-info { padding: 6px 8px 0; font-size: 11px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+  .book-info b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--text); font-weight: 500; }
+  .lib-del { min-height: 32px; padding: 4px 0; border: 0; background: none; color: var(--muted); font: 400 11px var(--sans); text-decoration: underline; cursor: pointer; }
   .editor .pdf-note { overflow-wrap: anywhere; }
   /* Interruptor de cookies en Ajustes */
   .cookie-set { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); }
@@ -620,7 +642,24 @@
     <span data-i18n="share.cta">Conseguir la versión completa en</span> <img src="data:image/png;base64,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" alt="Ko-fi">
   </a>
   <button type="button" class="share-cta ny-btn" id="nyBtn" aria-pressed="false" hidden></button>
+  <button type="button" class="share-demo lib-btn" id="libBtn" aria-haspopup="dialog">
+    <span class="share-demo-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM8 6h4v14H8zM13.2 6.6l3.9-1L20.800 19.400l-3.900 1zM3 20.500h10"/></svg></span>
+    <span data-i18n-html="lib.btn">Mi <strong>librería</strong></span>
+  </button>
 </div>
+
+<dialog class="library" id="library" aria-labelledby="libTitle" data-clarity-mask="True">
+  <div class="lib-wrap">
+    <div class="lib-head">
+      <button type="button" class="lib-pill" id="libClose" data-i18n="lib.back">← Volver</button>
+      <h2 id="libTitle" data-i18n="lib.title">Mi librería</h2>
+      <button type="button" class="lib-pill" id="libAdd" data-i18n="lib.add">+ Agregar</button>
+    </div>
+    <p class="lib-status" id="libStatus" role="status" aria-live="polite" hidden></p>
+    <div id="libBody"></div>
+    <input type="file" id="pdfFile" accept="application/pdf,.pdf" hidden>
+  </div>
+</dialog>
 
 <main class="app">
   <div class="ios-tip" id="iosTip" role="note" hidden>
@@ -639,14 +678,6 @@
   <section class="glass editor">
     <div class="editor-head"><span data-i18n="editor.head">Texto a leer</span><span class="count" id="charCount">0 / 12000</span></div>
     <textarea id="textInput" data-clarity-mask="True" placeholder="" spellcheck="false" maxlength="12000"></textarea>
-    <div class="pdf-row">
-      <button type="button" class="shared-btn pdf-btn" id="pdfBtn">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-8zM9 1.5v4h4M8 12.5v-4M6 10l2-2 2 2"/></svg>
-        <span data-i18n="pdf.btn">Subir PDF</span>
-      </button>
-      <span class="pdf-hint" data-i18n="pdf.hint">Gratis hasta 4000 palabras por PDF</span>
-      <input type="file" id="pdfFile" accept="application/pdf,.pdf" hidden>
-    </div>
     <p class="limit-note pdf-note" id="pdfNote" role="status" aria-live="polite" data-clarity-mask="True" hidden></p>
     <p class="limit-note" id="limitNote" data-i18n-html="limit.note">Demo: límite de <strong>2000 caracteres</strong> (incluye espacios). Este límite se quita en la versión de <a href="https://ko-fi.com/charly_designerux/shop#" target="_blank" rel="noopener noreferrer">Ko-fi</a>.</p>
     <p class="limit-note limit-full" id="limitFull" role="status" data-i18n-html="limit.full" hidden>Llegaste al límite de 2000 caracteres de la versión gratuita. Si estás estudiando textos largos, desbloquea lecturas sin límite, modo oscuro y actualizaciones de por vida por solo $4 USD en <a href="https://ko-fi.com/charly_designerux/shop#" target="_blank" rel="noopener noreferrer">Ko-Fi</a>.</p>
@@ -954,8 +985,26 @@
     'help.demo': ["<strong>Estás viendo una demostración recortada</strong> del software: algunas opciones están bloqueadas (🔒) o limitadas. Puedes comprar la versión completa en mi página de <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-fi</a>.", "<strong>You’re viewing a trimmed-down demo</strong> of the software: some options are locked (🔒) or limited. You can buy the full version on my <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-fi</a> page."],
     'demo.share': ["Compartir <strong>demo gratuita</strong>", "Share <strong>free demo</strong>"],
     'limit.full': ["Llegaste al límite de 2000 caracteres de la versión gratuita. Si estás estudiando textos largos, desbloquea lecturas sin límite, modo oscuro y actualizaciones de por vida por solo $4 USD en <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-Fi</a>.", "You reached the 2000-character limit of the free version. If you’re studying long texts, unlock unlimited reading, dark mode and lifetime updates for just $4 USD on <a href=\"https://ko-fi.com/charly_designerux/shop#\" target=\"_blank\" rel=\"noopener noreferrer\">Ko-Fi</a>."],
-    'pdf.btn': ["Subir PDF", "Upload PDF"],
-    'pdf.hint': ["Gratis hasta 4000 palabras por PDF", "Free up to 4000 words per PDF"],
+    'lib.btn': ["Mi <strong>librería</strong>", "My <strong>library</strong>"],
+    'lib.title': ["Mi librería", "My library"],
+    'lib.back': ["← Volver", "← Back"],
+    'lib.add': ["+ Agregar", "+ Add"],
+    'lib.first': ["Subir mi primer PDF", "Upload my first PDF"],
+    'lib.empty': ["Tu estantería está vacía. Sube un PDF y aquí verás su portada.", "Your shelf is empty. Upload a PDF and you’ll see its cover here."],
+    'lib.plan': ["4 libros gratis, hasta 4000 palabras cada uno. Los 16 espacios completos, en Ko-fi.", "4 free books, up to 4000 words each. All 16 spaces are on Ko-fi."],
+    'lib.local': ["Tus libros se guardan solo en este dispositivo. Si borras los datos del navegador, se pierden.", "Your books are saved only on this device. Clearing browser data deletes them."],
+    'lib.page': ["Página {p} de {n}", "Page {p} of {n}"],
+    'lib.free': ["Gratis hasta la pág. {p}", "Free up to page {p}"],
+    'lib.done': ["Terminado", "Finished"],
+    'lib.remove': ["Quitar", "Remove"],
+    'lib.confirm': ["¿Quitar «{name}» y su avance?", "Remove “{name}” and its progress?"],
+    'lib.slot': ["Agregar libro", "Add book"],
+    'lib.locked': ["Espacio bloqueado", "Locked space"],
+    'lib.full': ["Ya tienes 4 libros. Quita uno o consigue los 16 espacios en Ko-fi.", "You already have 4 books. Remove one or get all 16 spaces on Ko-fi."],
+    'lib.nosave': ["Este navegador no deja guardar libros (¿modo incógnito?).", "This browser can’t save books (private mode?)."],
+    'lib.restart': ["Leer desde el principio", "Read from the start"],
+    'lock.f.books': ["Los <strong>16 espacios</strong> de la librería son parte de la versión completa.", "All <strong>16 library spaces</strong> are part of the full version."],
+    'pdf.resume': ["<strong>{name}</strong>: sigues en la página {p} de {n}. Toca Reproducir.", "<strong>{name}</strong>: resuming on page {p} of {n}. Tap Play."],
     'pdf.loading': ["Abriendo PDF…", "Opening PDF…"],
     'pdf.page': ["Leyendo página {p} de {n}…", "Reading page {p} of {n}…"],
     'pdf.ready': ["<strong>{name}</strong> listo: {w} palabras ({n} págs.). Toca Reproducir. Para volver a escribir, toca ✕.", "<strong>{name}</strong> is ready: {w} words ({n} pages). Tap Play. To type again, tap ✕."],
@@ -3404,7 +3453,7 @@
     }, 180);
   });
   document.addEventListener('keydown', e => {
-    if (e.target === el.text || e.target === el.voice || e.target.closest?.('.seg, #settings, #gearBtn')) return;
+    if (e.target === el.text || e.target === el.voice || e.target.closest?.('.seg, #settings, #gearBtn, #library')) return;
     if (e.code === 'Space') { e.preventDefault(); el.play.click(); }
     if (e.code === 'KeyP') togglePause();
     if (e.target !== el.rate && e.code === 'ArrowLeft') { e.preventDefault(); stepSeconds(-5); }
@@ -3609,15 +3658,39 @@
   {
     const PDF_WORDS = 4000;
     const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
-    const btn = $('pdfBtn'), input = $('pdfFile'), note = $('pdfNote');
-    let lib = null, job = 0, msg = null;
+    const FREE_BOOKS = 4, SLOTS = 16;
+    const input = $('pdfFile'), note = $('pdfNote'), dlg = $('library'), body = $('libBody'), status = $('libStatus');
+    let lib = null, job = 0, msg = null, books = [], cur = null, busy = false;
     const track = (name, params) => { try { gtag('event', name, params || {}); } catch (e) {} };   // nunca texto ni nombre del archivo
     const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const fill = (key, data) => t(key).replace(/\{(\w+)\}/g, (_, a) => esc(data[a]));
     const show = (key, data = {}) => {
       msg = [key, data];
-      note.innerHTML = t(key).replace(/\{(\w)\}|\{(name)\}/g, (_, a, b) => esc(data[a || b]));
+      note.innerHTML = fill(key, data) + (cur && cur.base > 0 ? ' <button type="button" class="pdf-restart">' + esc(t('lib.restart')) + '</button>' : '');
       note.hidden = false;
     };
+    let smsg = null;
+    const say = (key, data = {}) => { smsg = key ? [key, data] : null; status.hidden = !key; if (key) status.innerHTML = fill(key, data); };
+
+    // Libros guardados solo en este dispositivo
+    let dbp = null;
+    const db = () => dbp || (dbp = new Promise((res, rej) => {
+      const r = indexedDB.open('lector-libros', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('books', { keyPath: 'id' });
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => { dbp = null; rej(r.error); };
+    }));
+    const tx = async (mode, fn) => {
+      const d = await db();
+      return new Promise((res, rej) => {
+        const x = d.transaction('books', mode), r = fn(x.objectStore('books'));
+        x.oncomplete = () => res(r.result);
+        x.onerror = x.onabort = () => rej(x.error);
+      });
+    };
+    const put = b => tx('readwrite', s => s.put(b)).catch(e => console.warn('Librería:', e));
+    const pageAt = (b, pos) => { let p = 0; while (p + 1 < b.starts.length && b.starts[p + 1] <= pos) p++; return p + 1; };
+
     const count = str => (str.match(/\S+/g) || []).length;
 
     // Una página -> líneas en orden de lectura (detecta dos columnas)
@@ -3676,11 +3749,13 @@
       const min = Math.max(2, Math.min(3, pages.length));
       const isNum = s => /^[-–—\s]*((p[aá]g(ina|\.)?|page)\s*)?(\d{1,4}|[ivxl]{1,6})(\s*(de|of|\/)\s*\d{1,4})?[-–—\s]*$/i.test(s);
       const lines = [];
-      pages.forEach(p => p.forEach(l => { if (!(l.edge && (isNum(l.s) || seen.get(sig(l)) >= min))) lines.push(l); }));
+      pages.forEach((p, page) => p.forEach(l => { l.page = page; if (!(l.edge && (isNum(l.s) || seen.get(sig(l)) >= min))) lines.push(l); }));
       const widths = lines.map(l => l.end - l.x).sort((a, b) => a - b);
       const full = widths[Math.floor(widths.length * 0.8)] || 0;
       let text = '', prev = null;
+      const marks = [];                      // dónde empieza cada página dentro del texto
       for (const l of lines) {
+        const at = text.length;
         const bullet = /^([•▪◦●‣*-]|\d{1,2}[.)])\s/.test(l.s);
         if (!prev) text = l.s;
         else if (/\p{L}[-\u00AD]$/u.test(text) && /^\p{Ll}/u.test(l.s)) text = text.slice(0, -1) + l.s;
@@ -3693,9 +3768,11 @@
           if (para && !/[.!?:…,;]$/.test(text) && (size || gap)) text += '.';
           text += (para ? '\n\n' : ' ') + l.s;
         }
+        while (marks.length <= l.page) marks.push(at);
         prev = l;
       }
-      return text.replace(/\u00AD/g, '').normalize('NFKC');
+      const clean = v => v.replace(/\u00AD/g, '').normalize('NFKC');
+      return { text: clean(text), starts: pages.map((_, i) => clean(text.slice(0, i < marks.length ? marks[i] : text.length)).length) };
     }
 
     const clip = (text, max) => {
@@ -3704,20 +3781,72 @@
       return text;
     };
 
+    // Dónde va la lectura, como posición dentro del texto del libro (inicio de la frase)
+    function position() {
+      if (shownChunk < 0 || curIdx < 0 || !words.length) return null;
+      const src = cur.book.text.slice(cur.base);
+      let at = 0;
+      const step = w => { const i = src.indexOf(w, at); if (i < 0) return at; at = i + w.length; return i; };
+      for (let i = 0; i < shownChunk; i++) (curChunks[i].match(/\S+/g) || []).forEach(step);
+      const list = curChunks[shownChunk].match(/\S+/g) || [];
+      let here = at;
+      for (let k = 0; k <= Math.min(curIdx, list.length - 1); k++) here = step(list[k]);
+      const before = src.slice(0, here), m = [...before.matchAll(/[.!?…]["'”’»)\]]*\s+/g)].pop();
+      return cur.base + (m ? m.index + m[0].length : 0);
+    }
+    function save() {
+      if (!cur || !playing) return;
+      const pos = position();
+      if (pos === null || pos === cur.book.pos) return;
+      cur.book.pos = pos; cur.book.done = false;
+      put(cur.book);
+    }
+
+    function place(b, base) {
+      const text = b.text.slice(base);
+      cur = { book: b, base };
+      window.pdfDoc = { text, words: b.words, cut: b.cut };
+      el.text.readOnly = true;
+      el.text.value = text;
+      el.text.scrollTop = 0;
+      window.updCount();
+      if (base > 0) show('pdf.resume', { name: b.title, p: pageAt(b, base), n: b.pages });
+      else show(b.cut ? 'pdf.cut' : 'pdf.ready', { name: b.title, n: b.pages, w: b.words, p: b.last });
+    }
+
     function exit() {
-      job++; msg = null; note.hidden = true; btn.disabled = false;
+      msg = null; note.hidden = true; cur = null;
       if (!window.pdfDoc) return;
       window.pdfDoc = null;
       el.text.readOnly = false; el.text.value = '';
       window.updCount();
     }
 
-    async function load(file) {
-      if (playing) stop();
+    function openBook(b) {
+      if (playing) { save(); stop(); }
       exit();
-      const my = job;
-      btn.disabled = true;
-      show('pdf.loading');
+      place(b, b.pos || 0);
+      close();
+    }
+
+    // Portada: la primera página del PDF en miniatura
+    async function cover(pdf) {
+      try {
+        const page = await pdf.getPage(1);
+        const view = page.getViewport({ scale: 240 / page.getViewport({ scale: 1 }).width });
+        const c = document.createElement('canvas');
+        c.width = view.width; c.height = view.height;
+        await page.render({ canvasContext: c.getContext('2d'), viewport: view }).promise;
+        return c.toDataURL('image/jpeg', 0.75);
+      } catch (e) { return ''; }
+    }
+
+    async function load(file) {
+      if (busy) return;
+      if (books.length >= FREE_BOOKS) return say('lib.full');
+      const my = ++job;
+      busy = true;
+      say('pdf.loading');
       let task = null;
       try {
         if (!lib) {
@@ -3732,7 +3861,7 @@
         // Página por página, y se detiene al pasar el límite: así no se satura el celular
         for (let n = 1; n <= pdf.numPages && raw <= PDF_WORDS * 1.2 + 100; n++) {
           if (my !== job) return;
-          show('pdf.page', { p: n, n: pdf.numPages });
+          say('pdf.page', { p: n, n: pdf.numPages });
           const page = await pdf.getPage(n);
           const view = page.getViewport({ scale: 1, rotation: 0 });
           const lines = pageLines((await page.getTextContent()).items, view.width, view.height);
@@ -3742,36 +3871,117 @@
           seenWords.push(raw);
         }
         if (my !== job) return;
-        const whole = assemble(pages);
+        const { text: whole, starts } = assemble(pages);
         const total = count(whole);
-        if (total < Math.min(pages.length * 8, 40) || !/\p{L}{2}/u.test(whole)) { show('pdf.scan'); track('pdf_no_text'); return; }
+        if (total < Math.min(pages.length * 8, 40) || !/\p{L}{2}/u.test(whole)) { say('pdf.scan'); track('pdf_no_text'); return; }
         const cut = total > PDF_WORDS || pages.length < pdf.numPages;
         const text = clip(whole, PDF_WORDS);
         const words = count(text);
-        let last = seenWords.findIndex(v => v >= words) + 1 || pages.length;
-        window.pdfDoc = { text, words, cut };
-        el.text.readOnly = true;
-        el.text.value = text;
-        el.text.scrollTop = 0;
-        window.updCount();
-        show(cut ? 'pdf.cut' : 'pdf.ready', { name: file.name, n: pdf.numPages, w: words, p: last });
+        const last = seenWords.findIndex(v => v >= words) + 1 || pages.length;
+        const title = file.name.replace(/\.pdf$/i, '');
+        if (books.some(b => b.title === title && b.text === text)) { say(null); return; }
+        const book = { id: Date.now(), title, text, words, cut, last, starts, pages: pdf.numPages, pos: 0, done: false, cover: await cover(pdf) };
+        try { await tx('readwrite', s => s.put(book)); } catch (e) { say('lib.nosave'); return; }
+        books.push(book);
+        say(null);
+        render();
         track('pdf_loaded', { pages: pdf.numPages <= 5 ? '1-5' : pdf.numPages <= 20 ? '6-20' : '21+' });
         if (cut) track('pdf_limit_reached');
       } catch (e) {
         console.warn('PDF:', e);
-        if (my === job) show(e && e.name === 'PasswordException' ? 'pdf.locked' : 'pdf.error');
+        if (my === job) say(e && e.name === 'PasswordException' ? 'pdf.locked' : 'pdf.error');
       } finally {
         if (task) task.destroy().catch(() => {});
-        if (my === job) btn.disabled = false;
+        busy = false;
       }
     }
 
-    btn.addEventListener('click', () => input.click());
+    const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    const button = (cls, txt, fn) => { const b = mk('button', cls, txt); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; };
+
+    function render() {
+      body.textContent = '';
+      $('libAdd').hidden = !books.length;
+      if (!books.length) {
+        const empty = mk('div', 'lib-empty');
+        empty.appendChild($('libBtn').querySelector('svg').cloneNode(true));
+        empty.append(mk('p', '', t('lib.empty')), button('lib-pill', t('lib.first'), () => input.click()), mk('p', 'lib-note', t('lib.plan')), mk('p', 'lib-note', t('lib.local')));
+        body.appendChild(empty);
+        return;
+      }
+      body.append(mk('p', 'lib-note', t('lib.plan')), mk('p', 'lib-note', t('lib.local')));
+      const shelf = mk('div', 'shelf');
+      for (let i = 0; i < Math.max(SLOTS, books.length); i++) {
+        const slot = mk('div', 'slot'), top = mk('div', 'slot-top'), info = mk('div', 'book-info'), b = books[i];
+        if (b) {
+          const c = button('cover', b.cover ? null : b.title, () => openBook(b));
+          c.setAttribute('aria-label', b.title);
+          if (b.cover) { const img = mk('img'); img.src = b.cover; img.alt = ''; c.appendChild(img); }
+          top.appendChild(c);
+          const p = pageAt(b, b.pos || 0);
+          info.append(mk('b', '', b.title), mk('div', '', b.done ? t('lib.done') : t('lib.page').replace('{p}', p).replace('{n}', b.pages)));
+          if (b.cut) info.appendChild(mk('div', '', t('lib.free').replace('{p}', b.last)));
+          info.appendChild(button('lib-del', t('lib.remove'), () => remove(b)));
+        } else if (i < FREE_BOOKS) {
+          const c = button('cover free', '+', () => input.click());
+          c.setAttribute('aria-label', t('lib.slot'));
+          top.appendChild(c);
+        } else {
+          const c = button('cover locked', '🔒');
+          c.dataset.lock = 'books';
+          c.setAttribute('aria-label', t('lib.locked'));
+          top.appendChild(c);
+        }
+        slot.append(top, info);
+        shelf.appendChild(slot);
+      }
+      body.appendChild(shelf);
+    }
+
+    async function remove(b) {
+      if (!confirm(t('lib.confirm').replace('{name}', b.title))) return;
+      if (cur && cur.book.id === b.id) { if (playing) stop(); exit(); }
+      try { await tx('readwrite', s => s.delete(b.id)); } catch (e) { return say('lib.nosave'); }
+      books = books.filter(x => x !== b);
+      say(null); render();
+    }
+
+    const ready = tx('readonly', s => s.getAll()).then(list => { books = list.sort((a, b) => a.id - b.id); }, () => say('lib.nosave'));
+    async function open() {
+      save(); say(null);
+      await ready; render();
+      dlg.showModal();
+      history.pushState({ lib: true }, '');          // el botón o gesto "atrás" cierra la librería
+    }
+    const hide = () => { if (dlg.open) dlg.close(); };
+    function close() { const pushed = history.state && history.state.lib; hide(); if (pushed) history.back(); }
+
+    $('libBtn').addEventListener('click', open);
+    $('libClose').addEventListener('click', close);
+    $('libAdd').addEventListener('click', () => books.length >= FREE_BOOKS ? say('lib.full') : input.click());
+    dlg.addEventListener('cancel', e => { e.preventDefault(); close(); });
+    addEventListener('popstate', hide);
     input.addEventListener('change', () => { const f = input.files[0]; input.value = ''; if (f) load(f); });
+    note.addEventListener('click', e => { if (cur && e.target.closest('.pdf-restart')) { const b = cur.book; if (playing) stop(); b.pos = 0; b.done = false; put(b); place(b, 0); } });
+
+    // Guarda el avance mientras lee; al detener, el texto queda listo desde donde se quedó
+    let was = false, ended = false;
+    setInterval(() => {
+      if (playing) { was = true; save(); return; }
+      if (!was) return;
+      was = false;
+      if (cur && !ended && (cur.book.pos || 0) !== cur.base) place(cur.book, cur.book.pos);
+      ended = false;
+    }, 400);
+    document.addEventListener('lector:ended', () => { if (!cur) return; ended = true; cur.book.pos = 0; cur.book.done = true; put(cur.book); });
+    document.addEventListener('visibilitychange', save);
+    addEventListener('pagehide', save);
+    el.stop.addEventListener('click', save, true);
+    el.clear.addEventListener('click', save, true);
     el.clear.addEventListener('click', exit);
     // Importar un respaldo reemplaza el texto: primero se cierra el PDF
     $('bkFile').addEventListener('change', exit, true);
-    document.addEventListener('langchange', () => { if (msg) show(...msg); window.updCount(); });
+    document.addEventListener('langchange', () => { if (msg) show(...msg); if (smsg) say(...smsg); if (dlg.open) render(); window.updCount(); });
   }
 
   // Miniaturas de los .ico; en celular no se muestran
